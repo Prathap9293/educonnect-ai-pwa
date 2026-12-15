@@ -1,0 +1,159 @@
+const tutorData = [
+  {id:"t1",name:"Dr. Ananya Sharma",subject:"Engineering Mathematics",qualification:"Ph.D. Mathematics",experience:"8 years experience",price:600,rating:"4.9",initials:"AS"},
+  {id:"t2",name:"Prof. Rahul Verma",subject:"Computer Science",qualification:"M.Tech Computer Science",experience:"6 years experience",price:500,rating:"4.8",initials:"RV"},
+  {id:"t3",name:"Dr. Priya Nair",subject:"Physics",qualification:"Ph.D. Physics",experience:"9 years experience",price:550,rating:"4.9",initials:"PN"},
+  {id:"t4",name:"Prof. Arjun Mehta",subject:"Data Structures",qualification:"M.Tech Software Engineering",experience:"7 years experience",price:450,rating:"4.7",initials:"AM"}
+];
+
+const $ = (selector) => document.querySelector(selector);
+const safeRead = (key, fallback) => {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+  catch { return fallback; }
+};
+let bookings = safeRead("educonnect_bookings", []);
+let activeSubject = "All";
+let currentTutor = null;
+let toastTimer;
+
+function showToast(message) {
+  const toast = $("#toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
+}
+
+function renderTutors() {
+  const query = $("#searchInput").value.trim().toLowerCase();
+  const filtered = tutorData.filter(t => {
+    const matchesQuery = `${t.name} ${t.subject} ${t.qualification}`.toLowerCase().includes(query);
+    const matchesSubject = activeSubject === "All" || t.subject === activeSubject;
+    return matchesQuery && matchesSubject;
+  });
+  $("#resultCount").textContent = `${filtered.length} tutor${filtered.length === 1 ? "" : "s"}`;
+  $("#noResults").hidden = filtered.length > 0;
+  $("#tutorGrid").innerHTML = filtered.map(t => `
+    <article class="tutor-card">
+      <div class="tutor-top">
+        <div class="avatar">${t.initials}</div>
+        <div><div class="tutor-name">${escapeHtml(t.name)}</div><div class="tutor-qual">${escapeHtml(t.qualification)}</div></div>
+        <span class="rating">★ ${t.rating}</span>
+      </div>
+      <div class="subject">${escapeHtml(t.subject)}</div>
+      <div class="experience">${escapeHtml(t.experience)}</div>
+      <div class="tutor-bottom">
+        <div class="price">₹${t.price}<small> / class</small></div>
+        <button class="primary-btn book-btn" data-id="${t.id}">Book class →</button>
+      </div>
+    </article>`).join("");
+  document.querySelectorAll(".book-btn").forEach(btn => btn.addEventListener("click", () => openBooking(btn.dataset.id)));
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[char]));
+}
+
+function openBooking(id) {
+  currentTutor = tutorData.find(t => t.id === id);
+  if (!currentTutor) return;
+  $("#dialogTutorName").textContent = currentTutor.name;
+  $("#dialogSubject").textContent = currentTutor.subject;
+  $("#dialogPrice").textContent = `₹${currentTutor.price}`;
+  $("#selectedTutorId").value = currentTutor.id;
+  const date = new Date();
+  date.setDate(date.getDate() + 1);
+  $("#classDate").min = new Date().toISOString().slice(0,10);
+  $("#classDate").value = date.toISOString().slice(0,10);
+  $("#bookingDialog").showModal();
+}
+
+function renderBookings() {
+  $("#bookingCount").textContent = bookings.length;
+  const list = $("#bookingList");
+  if (!bookings.length) {
+    list.innerHTML = `<div class="empty-state">You have no bookings yet.<br><br>Explore teachers and book your first class.</div>`;
+    return;
+  }
+  list.innerHTML = bookings.map(b => `
+    <div class="booking-row">
+      <div class="avatar">${escapeHtml(b.initials)}</div>
+      <div class="booking-info"><strong>${escapeHtml(b.subject)}</strong><p>${escapeHtml(b.name)} · ${escapeHtml(b.date)} · ${escapeHtml(b.time)}</p><b>₹${Number(b.price).toLocaleString("en-IN")}</b></div>
+      <span class="status">Demo request</span>
+    </div>`).join("") + `<p class="fine-print">These bookings are saved only in this browser on this device. No teacher has been notified and no payment has been taken.</p>`;
+}
+
+function navigate(page) {
+  const pages = {explore:"#exploreSection",bookings:"#bookingsSection",ai:"#aiSection",profile:"#profileSection"};
+  Object.entries(pages).forEach(([key, selector]) => {
+    $(selector).hidden = key !== page;
+  });
+  document.querySelectorAll(".nav-item").forEach(item => item.classList.toggle("active", item.dataset.page === page));
+  window.scrollTo({top:0,behavior:"smooth"});
+  if (page === "bookings") renderBookings();
+}
+
+$("#searchInput").addEventListener("input", renderTutors);
+$("#subjectChips").addEventListener("click", event => {
+  const chip = event.target.closest("[data-subject]");
+  if (!chip) return;
+  activeSubject = chip.dataset.subject;
+  document.querySelectorAll(".chip").forEach(item => item.classList.toggle("active", item === chip));
+  renderTutors();
+});
+document.querySelectorAll(".nav-item").forEach(item => item.addEventListener("click", () => navigate(item.dataset.page)));
+
+$("#bookingForm").addEventListener("submit", event => {
+  if (event.submitter?.value === "cancel") return;
+  event.preventDefault();
+  if (!currentTutor || !$("#classDate").value || !$("#classTime").value) return;
+  const booking = {
+    id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+    tutorId: currentTutor.id,
+    name: currentTutor.name,
+    subject: currentTutor.subject,
+    initials: currentTutor.initials,
+    price: currentTutor.price,
+    date: $("#classDate").value,
+    time: $("#classTime").value,
+    createdAt: new Date().toISOString()
+  };
+  bookings.unshift(booking);
+  localStorage.setItem("educonnect_bookings", JSON.stringify(bookings));
+  $("#bookingDialog").close();
+  renderBookings();
+  navigate("bookings");
+  showToast("Demo booking saved on this device.");
+});
+
+$("#askAiBtn").addEventListener("click", () => {
+  const question = $("#aiQuestion").value.trim();
+  if (!question) { showToast("Please enter a study question first."); return; }
+  $("#aiAnswer").hidden = false;
+  $("#aiAnswer").textContent = "Thanks for your question. The AI study assistant is part of the planned backend integration and is not connected in this preview. Your question has not been sent to an AI service.";
+});
+
+document.querySelectorAll('input[name="plan"]').forEach(input => {
+  input.addEventListener("change", () => showToast(`${input.value} selected for preview. No payment or subscription created.`));
+});
+
+let deferredInstallPrompt = null;
+window.addEventListener("beforeinstallprompt", event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  $("#installBtn").hidden = false;
+});
+$("#installBtn").addEventListener("click", async () => {
+  if (!deferredInstallPrompt) {
+    showToast("Use your browser menu and choose Add to Home screen.");
+    return;
+  }
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  $("#installBtn").hidden = true;
+});
+
+renderTutors();
+renderBookings();

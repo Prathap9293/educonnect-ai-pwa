@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#142c50">
+  <meta name="description" content="Find expert teachers, book online classes and learn smarter with EduConnect AI.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <title>EduConnect AI</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="EduConnect AI home">
+        <span class="brand-mark">E</span>
+        <span><strong>EduConnect AI</strong><small>Learn. Connect. Achieve.</small></span>
+      </a>
+      <button class="icon-btn" id="installBtn" hidden aria-label="Install app">⇩</button>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <span class="eyebrow">YOUR LEARNING PARTNER</span>
+          <h1>Learn from the right<br><em>expert, every time.</em></h1>
+          <p>Discover trusted tutors, book live classes and get study support with AI.</p>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="orb orb-one"></div><div class="orb orb-two"></div>
+          <div class="book-emoji">✦</div>
+          <div class="hero-pill">Learn smarter</div>
+        </div>
+        <label class="searchbox">
+          <span>⌕</span>
+          <input id="searchInput" type="search" placeholder="Search subjects, tutors or topics" autocomplete="off">
+          <kbd>Search</kbd>
+        </label>
+      </section>
+
+      <section class="stats" aria-label="Platform highlights">
+        <div class="stat"><span class="stat-icon blue">▣</span><strong id="bookingCount">0</strong><small>My bookings</small></div>
+        <div class="stat"><span class="stat-icon green">▤</span><strong>12+</strong><small>Subjects</small></div>
+        <div class="stat"><span class="stat-icon purple">✧</span><strong>AI</strong><small>Study support</small></div>
+      </section>
+
+      <section class="content-section" id="exploreSection">
+        <div class="section-heading">
+          <div><span class="eyebrow dark">LEARN WITH EXPERTS</span><h2>Find your teacher</h2></div>
+          <span class="muted" id="resultCount">4 tutors</span>
+        </div>
+        <div class="chips" id="subjectChips">
+          <button class="chip active" data-subject="All">All subjects</button>
+          <button class="chip" data-subject="Engineering Mathematics">Mathematics</button>
+          <button class="chip" data-subject="Computer Science">Computer Science</button>
+          <button class="chip" data-subject="Physics">Physics</button>
+          <button class="chip" data-subject="Data Structures">Data Structures</button>
+        </div>
+        <div class="tutor-grid" id="tutorGrid"></div>
+        <div class="empty-state" id="noResults" hidden>No tutors match your search. Try another subject or name.</div>
+      </section>
+
+      <section class="content-section" id="bookingsSection" hidden>
+        <div class="section-heading"><div><span class="eyebrow dark">YOUR SCHEDULE</span><h2>My bookings</h2></div></div>
+        <div id="bookingList"></div>
+      </section>
+
+      <section class="content-section" id="aiSection" hidden>
+        <div class="section-heading"><div><span class="eyebrow dark">STUDY SMARTER</span><h2>AI study assistant</h2></div></div>
+        <div class="ai-card">
+          <div class="ai-badge">✧</div>
+          <h3>Your personal study companion</h3>
+          <p>Ask a question and get a clear explanation, examples and ideas for further practice.</p>
+          <label class="field-label" for="aiQuestion">What would you like help with?</label>
+          <textarea id="aiQuestion" rows="4" placeholder="Example: Explain object-oriented programming in simple terms..."></textarea>
+          <button class="primary-btn full" id="askAiBtn">Ask AI assistant <span>→</span></button>
+          <div id="aiAnswer" class="answer-box" hidden aria-live="polite"></div>
+          <p class="fine-print">Preview mode: AI answers are not connected yet. A secure AI service will be added during backend integration.</p>
+        </div>
+      </section>
+
+      <section class="content-section" id="profileSection" hidden>
+        <div class="section-heading"><div><span class="eyebrow dark">YOUR ACCOUNT</span><h2>My profile</h2></div></div>
+        <div class="profile-card">
+          <div class="avatar large">S</div>
+          <div><h3>Student profile</h3><p class="muted">Preview account · Sign-in will be enabled with Supabase</p></div>
+        </div>
+        <h3 class="subheading">Choose a membership plan</h3>
+        <div class="plan-list">
+          <label class="plan"><input type="radio" name="plan" value="Basic" checked><span><b>Basic</b><small>Free · Browse and book teachers</small></span><strong>Free</strong></label>
+          <label class="plan"><input type="radio" name="plan" value="Student Plus"><span><b>Student Plus</b><small>AI study tools and learning support</small></span><strong>₹199/mo</strong></label>
+          <label class="plan"><input type="radio" name="plan" value="Student Pro"><span><b>Student Pro</b><small>Advanced AI study features</small></span><strong>₹399/mo</strong></label>
+        </div>
+        <p class="fine-print">Prices are proposed examples, not active offers. Selecting a plan does not create a subscription or charge you.</p>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button class="nav-item active" data-page="explore"><span>⌂</span><small>Explore</small></button>
+      <button class="nav-item" data-page="bookings"><span>▣</span><small>Bookings</small></button>
+      <button class="nav-item" data-page="ai"><span>✧</span><small>AI Tutor</small></button>
+      <button class="nav-item" data-page="profile"><span>♙</span><small>Profile</small></button>
+    </nav>
+  </div>
+
+  <dialog id="bookingDialog" class="booking-dialog">
+    <form method="dialog" id="bookingForm">
+      <div class="dialog-head"><div><span class="eyebrow dark">BOOK A CLASS</span><h2 id="dialogTutorName">Teacher</h2><p id="dialogSubject" class="muted"></p></div><button class="close-btn" value="cancel" aria-label="Close">×</button></div>
+      <input type="hidden" id="selectedTutorId">
+      <label class="field-label" for="classDate">Choose date</label>
+      <input class="form-control" type="date" id="classDate" required>
+      <label class="field-label" for="classTime">Choose time</label>
+      <select class="form-control" id="classTime" required>
+        <option value="">Select a time</option><option>09:00 AM</option><option>11:00 AM</option><option>02:00 PM</option><option>04:00 PM</option><option>06:00 PM</option>
+      </select>
+      <div class="booking-total"><span>Estimated class fee</span><strong id="dialogPrice">₹0</strong></div>
+      <p class="fine-print">Demo booking only. No payment is taken and no teacher is notified.</p>
+      <button class="primary-btn full" id="confirmBooking" value="default">Create demo booking</button>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(console.warn));
+    }
+  </script>
+</body>
+</html>
