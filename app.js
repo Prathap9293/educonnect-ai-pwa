@@ -157,3 +157,148 @@ $("#installBtn").addEventListener("click", async () => {
 
 renderTutors();
 renderBookings();
+
+// Supabase email authentication (student/teacher self-registration).
+let authMode = 'signin';
+let supabaseClient = null;
+try {
+  if (window.supabase?.createClient && window.EDUCONNECT_SUPABASE_URL && window.EDUCONNECT_SUPABASE_PUBLISHABLE_KEY) {
+    supabaseClient = window.supabase.createClient(
+      window.EDUCONNECT_SUPABASE_URL,
+      window.EDUCONNECT_SUPABASE_PUBLISHABLE_KEY
+    );
+  }
+} catch (error) {
+  console.error('Supabase initialization failed:', error);
+}
+
+const authDialog = document.querySelector('#authDialog');
+const authForm = document.querySelector('#authForm');
+const authMessage = document.querySelector('#authMessage');
+const authModeBtn = document.querySelector('#authModeBtn');
+const authSubmitBtn = document.querySelector('#authSubmitBtn');
+
+function setAuthMode(mode) {
+  authMode = mode;
+  const signup = mode === 'signup';
+  $('#authTitle').textContent = signup ? 'Create account' : 'Sign in';
+  $('#authNameWrap').hidden = !signup;
+  $('#authRoleWrap').hidden = !signup;
+  $('#authName').required = signup;
+  $('#authPassword').autocomplete = signup ? 'new-password' : 'current-password';
+  authSubmitBtn.textContent = signup ? 'Create account' : 'Sign in';
+  authModeBtn.textContent = signup ? 'Already have an account? Sign in' : 'Create a new account';
+  authMessage.textContent = signup
+    ? 'Choose Student or Teacher. Teacher accounts are not automatically verified.'
+    : 'If email confirmation is enabled, verify your email before signing in.';
+}
+
+function openAuth() {
+  if (!supabaseClient) {
+    showToast('Authentication configuration could not load. Check your internet connection.');
+    return;
+  }
+  setAuthMode('signin');
+  authDialog.showModal();
+}
+
+function renderSignedInUser(user, profile) {
+  if (!user) {
+    $('#profileName').textContent = 'Guest account';
+    $('#profileEmail').textContent = 'Sign in to manage your profile';
+    $('#profileRole').textContent = '';
+    $('#profileAvatar').textContent = 'G';
+    $('#authOpenBtn').textContent = 'Sign in';
+    $('#signOutBtn').hidden = true;
+    return;
+  }
+  const name = profile?.full_name || user.user_metadata?.full_name || 'EduConnect user';
+  $('#profileName').textContent = name;
+  $('#profileEmail').textContent = user.email || '';
+  $('#profileRole').textContent = profile?.role ? `Account type: ${profile.role}` : 'Profile is being prepared';
+  $('#profileAvatar').textContent = name.trim().charAt(0).toUpperCase();
+  $('#authOpenBtn').textContent = 'Account';
+  $('#signOutBtn').hidden = false;
+}
+
+async function refreshAuthState() {
+  if (!supabaseClient) return;
+  const { data: { user }, error } = await supabaseClient.auth.getUser();
+  if (error || !user) {
+    renderSignedInUser(null, null);
+    return;
+  }
+  const { data: profile, error: profileError } = await supabaseClient
+    .from('profiles').select('full_name, role').eq('id', user.id).maybeSingle();
+  if (profileError) console.warn('Profile lookup:', profileError.message);
+  renderSignedInUser(user, profile);
+}
+
+$('#authOpenBtn').addEventListener('click', async () => {
+  if (!supabaseClient) return openAuth();
+  const { data: { user } } = await supabaseClient.auth.getUser();
+  if (user) navigate('profile'); else openAuth();
+});
+$('#authCloseBtn').addEventListener('click', () => authDialog.close());
+authModeBtn.addEventListener('click', () => setAuthMode(authMode === 'signin' ? 'signup' : 'signin'));
+
+authForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!supabaseClient) {
+    authMessage.textContent = 'Supabase did not initialize. Check config.js and internet access.';
+    return;
+  }
+  authSubmitBtn.disabled = true;
+  authMessage.textContent = 'Please wait…';
+  const email = $('#authEmail').value.trim();
+  const password = $('#authPassword').value;
+  try {
+    if (authMode === 'signup') {
+      const fullName = $('#authName').value.trim();
+      const role = $('#authRole').value === 'Teacher' ? 'Teacher' : 'Student';
+      const { data, error } = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { full_name: fullName, role },
+          emailRedirectTo: window.location.origin
+        }
+      });
+      if (error) throw error;
+      if (data.session) {
+        authMessage.textContent = 'Account created. Your profile is being loaded.';
+        await refreshAuthState();
+        authDialog.close();
+        showToast('Your EduConnect AI account is ready.');
+      } else {
+        authMessage.textContent = 'Registration received. Check your email for the confirmation link, then sign in.';
+      }
+    } else {
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      await refreshAuthState();
+      authDialog.close();
+      showToast('Signed in successfully.');
+    }
+  } catch (error) {
+    authMessage.textContent = error.message || 'Something went wrong. Please try again.';
+  } finally {
+    authSubmitBtn.disabled = false;
+  }
+});
+
+$('#signOutBtn').addEventListener('click', async () => {
+  if (!supabaseClient) return;
+  const { error } = await supabaseClient.auth.signOut();
+  if (error) { showToast(error.message); return; }
+  renderSignedInUser(null, null);
+  showToast('You have signed out.');
+});
+
+if (supabaseClient) {
+  supabaseClient.auth.onAuthStateChange((_event, _session) => {
+    // Defer profile lookup to avoid doing additional Supabase work inside the auth callback.
+    setTimeout(() => refreshAuthState(), 0);
+  });
+  refreshAuthState();
+}
