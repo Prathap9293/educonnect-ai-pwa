@@ -8,8 +8,6 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase/config.js"></script>
   <title>EduConnect AI</title>
 </head>
 <body>
@@ -19,7 +17,7 @@
         <span class="brand-mark">E</span>
         <span><strong>EduConnect AI</strong><small>Learn. Connect. Achieve.</small></span>
       </a>
-      <div class="top-actions"><button class="secondary-btn" id="authOpenBtn">Sign in</button><button class="icon-btn" id="installBtn" hidden aria-label="Install app">⇩</button></div>
+      <button class="icon-btn" id="installBtn" hidden aria-label="Install app">⇩</button>
     </header>
 
     <main>
@@ -84,11 +82,10 @@
 
       <section class="content-section" id="profileSection" hidden>
         <div class="section-heading"><div><span class="eyebrow dark">YOUR ACCOUNT</span><h2>My profile</h2></div></div>
-        <div class="profile-card" id="profileCard">
-          <div class="avatar large" id="profileAvatar">G</div>
-          <div><h3 id="profileName">Guest account</h3><p class="muted" id="profileEmail">Sign in to manage your profile</p><p class="muted" id="profileRole"></p></div>
+        <div class="profile-card">
+          <div class="avatar large">S</div>
+          <div><h3>Student profile</h3><p class="muted">Preview account · Sign-in will be enabled with Supabase</p></div>
         </div>
-        <button class="secondary-btn" id="signOutBtn" hidden>Sign out</button>
         <h3 class="subheading">Choose a membership plan</h3>
         <div class="plan-list">
           <label class="plan"><input type="radio" name="plan" value="Basic" checked><span><b>Basic</b><small>Free · Browse and book teachers</small></span><strong>Free</strong></label>
@@ -123,19 +120,9 @@
     </form>
   </dialog>
 
-  <dialog id="authDialog" class="booking-dialog">
-    <form id="authForm">
-      <div class="dialog-head"><div><span class="eyebrow dark">EDUCONNECT ACCOUNT</span><h2 id="authTitle">Sign in</h2><p class="muted">Use your email address to continue.</p></div><button class="close-btn" type="button" id="authCloseBtn" aria-label="Close">×</button></div>
-      <div id="authNameWrap" hidden><label class="field-label" for="authName">Full name</label><input class="form-control" id="authName" autocomplete="name"></div>
-      <label class="field-label" for="authEmail">Email</label><input class="form-control" id="authEmail" type="email" autocomplete="email" required>
-      <label class="field-label" for="authPassword">Password</label><input class="form-control" id="authPassword" type="password" minlength="8" autocomplete="current-password" required>
-      <div id="authRoleWrap" hidden><label class="field-label" for="authRole">Account type</label><select class="form-control" id="authRole"><option value="Student">Student</option><option value="Teacher">Teacher</option></select></div>
-      <button class="primary-btn full" id="authSubmitBtn" type="submit">Sign in</button>
-      <button class="secondary-btn full" id="authModeBtn" type="button">Create a new account</button>
-      <p class="fine-print" id="authMessage" aria-live="polite">Email confirmation may be required before signing in.</p>
-    </form>
-  </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase/config.js"></script>
   <script src="app.js"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
