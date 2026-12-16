@@ -4,5 +4,10 @@
 @media(min-width:900px){.hero{padding-top:65px;padding-bottom:42px}.stats{padding-top:28px}.content-section{padding-top:40px}.tutor-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .top-actions{display:flex;align-items:center;gap:8px}.secondary-btn{border:1px solid #cbd5e1;background:#fff;color:#142c50;border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer}.secondary-btn.full{width:100%;margin-top:10px}.top-actions .secondary-btn{padding:8px 12px}.booking-dialog .form-control{width:100%;margin:6px 0 14px}.booking-dialog .field-label{display:block;margin-top:10px}.booking-dialog .dialog-head{display:flex;justify-content:space-between;gap:12px}.booking-dialog #authMessage{margin-top:12px}
 
-/* Authentication controls and dialog */
-.auth-dialog{max-height:90vh;overflow:auto}.auth-dialog form{padding:24px}.auth-dialog .field-label{display:block;margin:14px 0 7px}.auth-dialog .form-control{display:block;margin:0;width:100%;min-height:44px}.auth-dialog #authMessage{line-height:1.5;margin:14px 0 4px}.auth-dialog [hidden]{display:none!important}.top-actions{flex-shrink:0}.profile-details{min-width:0}.profile-details h3{overflow-wrap:anywhere}
+/* Authentication interface */
+.auth-dialog form{padding:22px}
+.auth-dialog .field-label{display:block;margin:14px 0 7px}
+.auth-dialog .form-control{width:100%;margin:0}
+.auth-dialog #authMessage{line-height:1.5;margin-bottom:0}
+.auth-dialog .secondary-btn{font-size:12px}
+.profile-details{min-width:0;overflow-wrap:anywhere}

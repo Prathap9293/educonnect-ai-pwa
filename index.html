@@ -87,11 +87,7 @@
         <div class="section-heading"><div><span class="eyebrow dark">YOUR ACCOUNT</span><h2>My profile</h2></div></div>
         <div class="profile-card">
           <div class="avatar large" id="profileAvatar">G</div>
-          <div class="profile-details">
-            <h3 id="profileName">Guest account</h3>
-            <p class="muted" id="profileEmail">Sign in to manage your profile</p>
-            <p class="muted" id="profileRole"></p>
-          </div>
+          <div class="profile-details"><h3 id="profileName">Guest account</h3><p class="muted" id="profileEmail">Sign in to manage your profile</p><p class="muted" id="profileRole"></p></div>
         </div>
         <button class="secondary-btn full" id="signOutBtn" type="button" hidden>Sign out</button>
         <h3 class="subheading">Choose a membership plan</h3>
@@ -136,22 +132,19 @@
       </div>
       <div id="authNameWrap" hidden>
         <label class="field-label" for="authName">Full name</label>
-        <input class="form-control" id="authName" type="text" autocomplete="name" placeholder="Your full name">
+        <input class="form-control" id="authName" type="text" autocomplete="name" placeholder="Your name">
       </div>
       <div id="authRoleWrap" hidden>
         <label class="field-label" for="authRole">I am a</label>
-        <select class="form-control" id="authRole">
-          <option value="Student">Student</option>
-          <option value="Teacher">Teacher</option>
-        </select>
+        <select class="form-control" id="authRole"><option value="Student">Student</option><option value="Teacher">Teacher</option></select>
       </div>
       <label class="field-label" for="authEmail">Email address</label>
       <input class="form-control" id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com">
       <label class="field-label" for="authPassword">Password</label>
       <input class="form-control" id="authPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="At least 6 characters">
-      <p id="authMessage" class="muted" aria-live="polite">If email confirmation is enabled, verify your email before signing in.</p>
       <button class="primary-btn full" id="authSubmitBtn" type="submit">Sign in</button>
       <button class="secondary-btn full" id="authModeBtn" type="button">Create a new account</button>
+      <p class="fine-print" id="authMessage" aria-live="polite">If email confirmation is enabled, verify your email before signing in.</p>
     </form>
   </dialog>
 
