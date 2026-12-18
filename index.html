@@ -90,6 +90,26 @@
           <div class="profile-details"><h3 id="profileName">Guest account</h3><p class="muted" id="profileEmail">Sign in to manage your profile</p><p class="muted" id="profileRole"></p></div>
         </div>
         <button class="secondary-btn full" id="signOutBtn" type="button" hidden>Sign out</button>
+        <section id="teacherPanel" class="teacher-panel" hidden>
+          <div class="section-heading"><div><span class="eyebrow dark">TEACHER WORKSPACE</span><h2>Teacher profile</h2></div><span id="teacherApprovalStatus" class="status">Pending review</span></div>
+          <p class="fine-print">Complete your teaching profile. It will remain private until an administrator reviews and approves it.</p>
+          <form id="teacherProfileForm" class="teacher-form">
+            <label class="field-label" for="teacherHeadline">Professional headline</label>
+            <input class="form-control" id="teacherHeadline" maxlength="120" placeholder="e.g. Mathematics tutor for undergraduate students" required>
+            <label class="field-label" for="teacherSubjects">Subjects you teach</label>
+            <input class="form-control" id="teacherSubjects" maxlength="300" placeholder="e.g. Mathematics, Physics, Programming" required>
+            <label class="field-label" for="teacherQualifications">Qualifications</label>
+            <textarea class="form-control" id="teacherQualifications" rows="3" maxlength="1200" placeholder="Enter your relevant qualifications" required></textarea>
+            <label class="field-label" for="teacherExperience">Teaching experience (years)</label>
+            <input class="form-control" id="teacherExperience" type="number" min="0" max="60" step="1" value="0" required>
+            <label class="field-label" for="teacherRate">Proposed hourly rate (₹)</label>
+            <input class="form-control" id="teacherRate" type="number" min="0" max="100000" step="1" value="0" required>
+            <label class="field-label" for="teacherBio">About your teaching</label>
+            <textarea class="form-control" id="teacherBio" rows="4" maxlength="2000" placeholder="Describe your teaching approach and relevant experience"></textarea>
+            <button class="primary-btn full" id="saveTeacherProfile" type="submit">Save teacher profile</button>
+            <p id="teacherProfileMessage" class="fine-print" aria-live="polite"></p>
+          </form>
+        </section>
         <h3 class="subheading">Choose a membership plan</h3>
         <div class="plan-list">
           <label class="plan"><input type="radio" name="plan" value="Basic" checked><span><b>Basic</b><small>Free · Browse and book teachers</small></span><strong>Free</strong></label>

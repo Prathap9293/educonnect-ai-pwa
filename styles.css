@@ -11,3 +11,11 @@
 .auth-dialog #authMessage{line-height:1.5;margin-bottom:0}
 .auth-dialog .secondary-btn{font-size:12px}
 .profile-details{min-width:0;overflow-wrap:anywhere}
+
+/* Teacher profile module */
+.teacher-panel { margin: 24px 0; padding: 20px; border: 1px solid #dce5f1; border-radius: 18px; background: #f8fbff; }
+.teacher-panel .section-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.teacher-form { display:grid; gap:10px; margin-top:16px; }
+.teacher-form textarea { width:100%; resize:vertical; }
+.teacher-panel .status { white-space:nowrap; background:#fff2d9; color:#805500; padding:7px 10px; border-radius:999px; font-size:12px; }
+.teacher-panel .status.approved { background:#e3f7eb; color:#17633b; }

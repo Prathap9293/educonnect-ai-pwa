@@ -54,3 +54,14 @@ Do not collect real student data or accept money until authentication, database 
 ## Recommended next build
 
 Version 0.3: Supabase authentication, student profile creation, live verified-teacher directory, server-validated booking requests, and teacher-side booking management.
+
+
+## Teacher profile module (v1)
+
+1. Deploy the updated project files to the same Netlify site.
+2. In Supabase SQL Editor, run `teacher_profile_policies.sql` once.
+3. Sign in with an account registered as **Teacher**.
+4. Open Profile and complete the Teacher profile form.
+5. The profile remains pending and is not bookable until an administrator approves it through a trusted admin process.
+
+This update adds teacher profile submission only. It does not implement administrator approval UI, teacher availability, real bookings, payments, or production verification. Do not collect sensitive identity documents in this preview. Review all RLS policies and test with separate student and teacher accounts before real users use the platform.

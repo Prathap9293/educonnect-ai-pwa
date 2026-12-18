@@ -207,6 +207,7 @@ function renderSignedInUser(user, profile) {
     $('#profileName').textContent = 'Guest account';
     $('#profileEmail').textContent = 'Sign in to manage your profile';
     $('#profileRole').textContent = '';
+    if ($('#teacherPanel')) $('#teacherPanel').hidden = true;
     $('#profileAvatar').textContent = 'G';
     $('#authOpenBtn').textContent = 'Sign in';
     $('#signOutBtn').hidden = true;
@@ -232,7 +233,91 @@ async function refreshAuthState() {
     .from('profiles').select('full_name, role').eq('id', user.id).maybeSingle();
   if (profileError) console.warn('Profile lookup:', profileError.message);
   renderSignedInUser(user, profile);
+  await loadTeacherProfile(user, profile);
 }
+
+
+async function loadTeacherProfile(user, profile) {
+  const panel = $('#teacherPanel');
+  if (!panel) return;
+  const isTeacher = profile?.role === 'teacher';
+  panel.hidden = !isTeacher;
+  if (!isTeacher || !supabaseClient) return;
+  const { data, error } = await supabaseClient
+    .from('teacher_profiles')
+    .select('headline, qualifications, subjects, experience_years, hourly_rate_paise, verified, bio')
+    .eq('user_id', user.id)
+    .maybeSingle();
+  if (error) {
+    $('#teacherProfileMessage').textContent = 'Teacher profile setup needs the database access update. Please contact the project administrator.';
+    console.warn('Teacher profile lookup:', error.message);
+    return;
+  }
+  if (!data) {
+    $('#teacherApprovalStatus').textContent = 'Not submitted';
+    return;
+  }
+  $('#teacherHeadline').value = data.headline || '';
+  $('#teacherSubjects').value = Array.isArray(data.subjects) ? data.subjects.join(', ') : '';
+  $('#teacherQualifications').value = data.qualifications || '';
+  $('#teacherExperience').value = data.experience_years ?? 0;
+  $('#teacherRate').value = Math.round((data.hourly_rate_paise || 0) / 100);
+  $('#teacherBio').value = data.bio || '';
+  $('#teacherApprovalStatus').textContent = data.verified ? 'Approved' : 'Pending review';
+  $('#teacherApprovalStatus').classList.toggle('approved', !!data.verified);
+  $('#saveTeacherProfile').disabled = !!data.verified;
+  if (data.verified) {
+    $('#teacherProfileMessage').textContent = 'Your profile has been approved. Contact support if you need to change it.';
+  }
+}
+
+$('#teacherProfileForm')?.addEventListener('submit', async event => {
+  event.preventDefault();
+  const { data: { user } } = await supabaseClient.auth.getUser();
+  if (!user) { $('#teacherProfileMessage').textContent = 'Please sign in again.'; return; }
+  const subjects = $('#teacherSubjects').value.split(',').map(s => s.trim()).filter(Boolean).slice(0, 20);
+  if (!subjects.length) { $('#teacherProfileMessage').textContent = 'Enter at least one subject.'; return; }
+  const rateRupees = Number($('#teacherRate').value);
+  const experience = Number($('#teacherExperience').value);
+  if (!Number.isInteger(rateRupees) || rateRupees < 0 || rateRupees > 100000 ||
+      !Number.isInteger(experience) || experience < 0 || experience > 60) {
+    $('#teacherProfileMessage').textContent = 'Check the experience and hourly rate values.';
+    return;
+  }
+  const payload = {
+    user_id: user.id,
+    headline: $('#teacherHeadline').value.trim(),
+    subjects,
+    qualifications: $('#teacherQualifications').value.trim(),
+    experience_years: experience,
+    hourly_rate_paise: rateRupees * 100,
+    bio: $('#teacherBio').value.trim(),
+    verified: false
+  };
+  if (!payload.headline || !payload.qualifications) {
+    $('#teacherProfileMessage').textContent = 'Complete the headline and qualifications fields.';
+    return;
+  }
+  $('#saveTeacherProfile').disabled = true;
+  $('#teacherProfileMessage').textContent = 'Saving…';
+  try {
+    const { data: existing, error: readError } = await supabaseClient
+      .from('teacher_profiles').select('user_id, verified').eq('user_id', user.id).maybeSingle();
+    if (readError) throw readError;
+    if (existing?.verified) throw new Error('This profile is already approved and cannot be edited here.');
+    const result = existing
+      ? await supabaseClient.from('teacher_profiles').update(payload).eq('user_id', user.id)
+      : await supabaseClient.from('teacher_profiles').insert(payload);
+    if (result.error) throw result.error;
+    $('#teacherApprovalStatus').textContent = 'Pending review';
+    $('#teacherApprovalStatus').classList.remove('approved');
+    $('#teacherProfileMessage').textContent = 'Profile saved. It is awaiting administrator review and is not yet bookable.';
+    showToast('Teacher profile submitted for review.');
+  } catch (error) {
+    $('#teacherProfileMessage').textContent = error.message || 'Could not save the teacher profile.';
+    $('#saveTeacherProfile').disabled = false;
+  }
+});
 
 $('#authOpenBtn').addEventListener('click', async () => {
   if (!supabaseClient) return openAuth();
