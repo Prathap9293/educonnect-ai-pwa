@@ -21,7 +21,7 @@ function showToast(message) {
 function renderTutors() {
   const query = $("#searchInput").value.trim().toLowerCase();
   const filtered = tutorData.filter(t => {
-    const searchable = `${t.name} ${t.subject} ${t.qualification} ${t.bio || ""}`.toLowerCase();
+    const searchable = `${t.name} ${t.subjects.join(" ")} ${t.qualification} ${t.bio || ""}`.toLowerCase();
     const matchesQuery = searchable.includes(query);
     const matchesSubject = activeSubject === "All" || t.subjects.includes(activeSubject) || t.subject === activeSubject;
     return matchesQuery && matchesSubject;
@@ -79,7 +79,7 @@ async function loadVerifiedTutors() {
       experience_years: Number(t.experience_years || 0),
       hourly_rate_paise: Number(t.hourly_rate_paise || 0),
       bio: t.bio || "",
-      initials: name.trim().split(/\\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "T"
+      initials: name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "T"
     };
   });
   renderTutors();
