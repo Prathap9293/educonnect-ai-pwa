@@ -42,7 +42,7 @@ function renderTutors() {
       <div class="experience">${t.experience_years} year${t.experience_years === 1 ? "" : "s"} experience</div>
       <div class="tutor-bottom">
         <div class="price">₹${Math.round(t.hourly_rate_paise / 100).toLocaleString("en-IN")}<small> / hour</small></div>
-        <button class="primary-btn book-btn" type="button" disabled title="Teacher availability and booking are being prepared">Booking soon</button>
+        <button class="primary-btn book-btn" data-tutor-id="${escapeHtml(t.id)}" type="button" disabled title="Teacher availability and booking are being prepared">Booking soon</button>
       </div>
     </article>`).join("");
 }
@@ -283,7 +283,7 @@ async function loadTeacherProfile(user, profile) {
   if (!isTeacher || !supabaseClient) return;
   const { data, error } = await supabaseClient
     .from('teacher_profiles')
-    .select('headline, qualifications, subjects, experience_years, hourly_rate_paise, verified, bio')
+    .select('headline, qualifications, subjects, experience_years, hourly_rate_paise, verified, review_rejected, bio')
     .eq('user_id', user.id)
     .maybeSingle();
   if (error) {
@@ -301,7 +301,7 @@ async function loadTeacherProfile(user, profile) {
   $('#teacherExperience').value = data.experience_years ?? 0;
   $('#teacherRate').value = Math.round((data.hourly_rate_paise || 0) / 100);
   $('#teacherBio').value = data.bio || '';
-  $('#teacherApprovalStatus').textContent = data.verified ? 'Approved' : 'Pending review';
+  $('#teacherApprovalStatus').textContent = data.verified ? 'Approved' : data.review_rejected ? 'Rejected — contact administrator' : 'Pending review';
   $('#teacherApprovalStatus').classList.toggle('approved', !!data.verified);
   $('#saveTeacherProfile').disabled = !!data.verified;
   if (data.verified) {
