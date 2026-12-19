@@ -83,8 +83,8 @@
  // Add live booking controls after each directory render.
  const grid=el('tutorGrid');
  const enhance=()=>{grid.querySelectorAll('.tutor-card').forEach((card,i)=>{
-   const name=card.querySelector('.tutor-name')?.textContent;
-   const tutor=tutorData.find(t=>t.name===name);
+   const id=card.querySelector('.book-btn')?.dataset.tutorId;
+   const tutor=tutorData.find(t=>t.id===id);
    const b=card.querySelector('.book-btn');if(!tutor||!b||b.dataset.live)return;
    b.dataset.live='1';b.disabled=false;b.textContent='View slots';b.onclick=()=>openSlots(tutor.id).catch(e=>showToast(e.message));
  });};
