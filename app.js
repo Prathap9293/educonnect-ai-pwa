@@ -56,9 +56,8 @@ async function loadVerifiedTutors() {
   }
   $("#resultCount").textContent = "Loading teachers…";
   const { data, error } = await supabaseClient
-    .from("teacher_profiles")
-    .select("user_id, headline, qualifications, subjects, experience_years, hourly_rate_paise, bio, profiles!teacher_profiles_user_id_fkey(full_name)")
-    .eq("verified", true)
+    .from("teacher_directory")
+    .select("user_id, full_name, headline, qualifications, subjects, experience_years, hourly_rate_paise, bio")
     .order("hourly_rate_paise", { ascending: true });
   if (error) {
     console.warn("Verified teacher directory:", error.message);
@@ -69,7 +68,7 @@ async function loadVerifiedTutors() {
   }
   tutorData = (data || []).map(t => {
     const subjects = Array.isArray(t.subjects) ? t.subjects : [];
-    const name = t.profiles?.full_name || "Verified teacher";
+    const name = t.full_name || "Verified teacher";
     return {
       id: t.user_id,
       name,
