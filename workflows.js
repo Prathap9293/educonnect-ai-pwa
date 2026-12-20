@@ -1,4 +1,4 @@
-// EduConnect live workflows. All writes use database RPCs.
+// AcharyaVana AI live workflows. All writes use database RPCs.
 (() => {
  const el = id => document.getElementById(id);
  const node = (tag, text) => { const n = document.createElement(tag); if(text !== undefined) n.textContent = text; return n; };
