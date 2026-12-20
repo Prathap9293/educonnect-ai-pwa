@@ -250,7 +250,7 @@ function renderSignedInUser(user, profile) {
     $('#signOutBtn').hidden = true;
     return;
   }
-  const name = profile?.full_name || user.user_metadata?.full_name || 'EduConnect user';
+  const name = profile?.full_name || user.user_metadata?.full_name || 'AcharyaVana AI user';
   $('#profileName').textContent = name;
   $('#profileEmail').textContent = user.email || '';
   $('#profileRole').textContent = profile?.role ? `Account type: ${profile.role}` : 'Profile is being prepared';
@@ -391,7 +391,7 @@ authForm.addEventListener('submit', async event => {
         authMessage.textContent = 'Account created. Your profile is being loaded.';
         await refreshAuthState();
         authDialog.close();
-        showToast('Your EduConnect AI account is ready.');
+        showToast('Your AcharyaVana AI account is ready.');
       } else {
         authMessage.textContent = 'Registration received. Check your email for the confirmation link, then sign in.';
       }
