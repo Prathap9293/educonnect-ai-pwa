@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "EduConnect AI",
-  "short_name": "EduConnect",
+  "name": "AcharyaVana AI",
+  "short_name": "AcharyaVana",
   "description": "Find expert teachers, book online classes and learn smarter with AI.",
   "start_url": "./",
   "scope": "./",
