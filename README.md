@@ -1,4 +1,4 @@
-# EduConnect AI — Mobile-first PWA starter (v0.2)
+# AcharyaVana AI — Mobile-first PWA starter (v0.2)
 
 Premium modern visual style: navy blue + white.
 
