@@ -1,4 +1,4 @@
-const CACHE_NAME = "educonnect-ai-v033";
+const CACHE_NAME = "acharyavana-ai-v034";
 const APP_SHELL = [
   "./",
   "./index.html",
