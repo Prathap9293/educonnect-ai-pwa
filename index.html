@@ -110,6 +110,22 @@
             <p id="teacherProfileMessage" class="fine-print" aria-live="polite"></p>
           </form>
         </section>
+        <section id="adminPanel" class="admin-panel" hidden>
+          <div class="section-heading"><div><span class="eyebrow dark">ADMIN WORKSPACE</span><h2>Teacher approvals</h2></div><button class="secondary-btn" id="refreshAdminBtn" type="button">Refresh</button></div>
+          <div class="admin-stats">
+            <div class="admin-stat"><strong id="adminPendingCount">0</strong><span>Pending</span></div>
+            <div class="admin-stat"><strong id="adminApprovedCount">0</strong><span>Approved</span></div>
+            <div class="admin-stat"><strong id="adminRejectedCount">0</strong><span>Rejected</span></div>
+          </div>
+          <div class="admin-toolbar">
+            <input class="form-control" id="adminSearch" type="search" placeholder="Search teachers or subjects" aria-label="Search teacher applications">
+            <select class="form-control" id="adminStatusFilter" aria-label="Filter applications">
+              <option value="pending">Pending review</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="all">All applications</option>
+            </select>
+          </div>
+          <p id="adminMessage" class="fine-print" aria-live="polite">Loading applications…</p>
+          <div id="adminApplicationList" class="admin-application-list"></div>
+        </section>
         <h3 class="subheading">Choose a membership plan</h3>
         <div class="plan-list">
           <label class="plan"><input type="radio" name="plan" value="Basic" checked><span><b>Basic</b><small>Free · Browse and book teachers</small></span><strong>Free</strong></label>
@@ -125,6 +141,7 @@
       <button class="nav-item" data-page="bookings"><span>▣</span><small>Bookings</small></button>
       <button class="nav-item" data-page="ai"><span>✧</span><small>AI Tutor</small></button>
       <button class="nav-item" data-page="profile"><span>♙</span><small>Profile</small></button>
+      <button class="nav-item" data-page="admin" id="adminNavItem" hidden><span>▤</span><small>Admin</small></button>
     </nav>
   </div>
 
