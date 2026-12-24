@@ -120,13 +120,14 @@ function renderBookings() {
 }
 
 function navigate(page) {
-  const pages = {explore:"#exploreSection",bookings:"#bookingsSection",ai:"#aiSection",profile:"#profileSection"};
+  const pages = {explore:"#exploreSection",bookings:"#bookingsSection",ai:"#aiSection",profile:"#profileSection",admin:"#profileSection"};
   Object.entries(pages).forEach(([key, selector]) => {
     $(selector).hidden = key !== page;
   });
   document.querySelectorAll(".nav-item").forEach(item => item.classList.toggle("active", item.dataset.page === page));
   window.scrollTo({top:0,behavior:"smooth"});
   if (page === "bookings") renderBookings();
+  if (page === "admin") loadAdminApplications();
 }
 
 $("#searchInput").addEventListener("input", renderTutors);
@@ -245,6 +246,8 @@ function renderSignedInUser(user, profile) {
     $('#profileEmail').textContent = 'Sign in to manage your profile';
     $('#profileRole').textContent = '';
     if ($('#teacherPanel')) $('#teacherPanel').hidden = true;
+    if ($('#adminPanel')) $('#adminPanel').hidden = true;
+    if ($('#adminNavItem')) $('#adminNavItem').hidden = true;
     $('#profileAvatar').textContent = 'G';
     $('#authOpenBtn').textContent = 'Sign in';
     $('#signOutBtn').hidden = true;
@@ -257,6 +260,9 @@ function renderSignedInUser(user, profile) {
   $('#profileAvatar').textContent = name.trim().charAt(0).toUpperCase();
   $('#authOpenBtn').textContent = 'Account';
   $('#signOutBtn').hidden = false;
+  const isAdmin = profile?.role === 'admin';
+  $('#adminNavItem').hidden = !isAdmin;
+  $('#adminPanel').hidden = !isAdmin;
 }
 
 async function refreshAuthState() {
@@ -271,8 +277,109 @@ async function refreshAuthState() {
   if (profileError) console.warn('Profile lookup:', profileError.message);
   renderSignedInUser(user, profile);
   await loadTeacherProfile(user, profile);
+  if (profile?.role === 'admin') await loadAdminApplications();
 }
 
+
+async function loadAdminApplications() {
+  const message = $('#adminMessage');
+  const list = $('#adminApplicationList');
+  if (!supabaseClient || !list) return;
+  message.textContent = 'Loading teacher applications…';
+  list.innerHTML = '';
+  const { data: rows, error } = await supabaseClient
+    .from('teacher_profiles')
+    .select('user_id, headline, qualifications, subjects, experience_years, hourly_rate_paise, verified, review_rejected, bio')
+    .order('headline', { ascending: true });
+  if (error) {
+    console.warn('Admin applications:', error.message);
+    message.textContent = 'Could not load applications. Check the admin role and teacher_profiles permissions.';
+    return;
+  }
+  const applications = rows || [];
+  const ids = applications.map(row => row.user_id);
+  let profiles = [];
+  if (ids.length) {
+    const result = await supabaseClient.from('profiles').select('id, full_name, email').in('id', ids);
+    if (result.error) {
+      console.warn('Admin teacher names:', result.error.message);
+      message.textContent = 'Applications loaded, but teacher names could not be retrieved.';
+    } else profiles = result.data || [];
+  }
+  const profileById = new Map(profiles.map(profile => [profile.id, profile]));
+  const enriched = applications.map(row => ({ ...row, profile: profileById.get(row.user_id) || {} }));
+  const pending = enriched.filter(row => !row.verified && !row.review_rejected).length;
+  $('#adminPendingCount').textContent = pending;
+  $('#adminApprovedCount').textContent = enriched.filter(row => row.verified).length;
+  $('#adminRejectedCount').textContent = enriched.filter(row => row.review_rejected).length;
+  window.adminTeacherApplications = enriched;
+  renderAdminApplications();
+  if (!message.textContent.startsWith('Applications loaded')) {
+    message.textContent = enriched.length ? 'Review applications below. Only administrators can approve or reject teachers.' : 'No teacher applications have been submitted yet.';
+  }
+}
+
+function renderAdminApplications() {
+  const list = $('#adminApplicationList');
+  if (!list) return;
+  const query = ($('#adminSearch')?.value || '').trim().toLowerCase();
+  const status = $('#adminStatusFilter')?.value || 'pending';
+  const rows = (window.adminTeacherApplications || []).filter(row => {
+    const state = row.verified ? 'approved' : row.review_rejected ? 'rejected' : 'pending';
+    const text = [row.profile.full_name, row.profile.email, row.headline, row.qualifications, row.bio, ...(row.subjects || [])].join(' ').toLowerCase();
+    return (status === 'all' || status === state) && text.includes(query);
+  });
+  if (!rows.length) {
+    list.innerHTML = '<div class="empty-state">No applications match this filter.</div>';
+    return;
+  }
+  list.innerHTML = rows.map(row => {
+    const state = row.verified ? 'Approved' : row.review_rejected ? 'Rejected' : 'Pending review';
+    const stateClass = row.verified ? 'approved' : row.review_rejected ? 'rejected' : 'pending';
+    const name = row.profile.full_name || 'Teacher applicant';
+    const rate = (Number(row.hourly_rate_paise || 0) / 100).toLocaleString('en-IN');
+    return `<article class="admin-application">
+      <div class="admin-card-head"><div><h3>${escapeHtml(name)}</h3><p>${escapeHtml(row.profile.email || row.user_id)}</p></div><span class="admin-status ${stateClass}">${state}</span></div>
+      <h4>${escapeHtml(row.headline || 'Teaching profile')}</h4>
+      <p><b>Subjects:</b> ${escapeHtml((row.subjects || []).join(', ') || 'Not specified')}</p>
+      <p><b>Qualifications:</b> ${escapeHtml(row.qualifications || 'Not provided')}</p>
+      <p><b>Experience:</b> ${Number(row.experience_years || 0)} years &nbsp; <b>Proposed rate:</b> ₹${rate}/hour</p>
+      <p class="admin-bio">${escapeHtml(row.bio || 'No teaching bio provided.')}</p>
+      <div class="admin-actions">
+        <button class="primary-btn" type="button" data-admin-action="approve" data-teacher-id="${escapeHtml(row.user_id)}" ${row.verified ? 'disabled' : ''}>Approve</button>
+        <button class="secondary-btn" type="button" data-admin-action="reject" data-teacher-id="${escapeHtml(row.user_id)}" ${row.review_rejected ? 'disabled' : ''}>Reject</button>
+      </div>
+    </article>`;
+  }).join('');
+}
+
+async function updateTeacherReview(userId, action) {
+  const button = document.querySelector(`[data-teacher-id="${CSS.escape(userId)}"][data-admin-action="${action}"]`);
+  if (button) button.disabled = true;
+  const payload = action === 'approve'
+    ? { verified: true, review_rejected: false }
+    : { verified: false, review_rejected: true };
+  const { error, count } = await supabaseClient
+    .from('teacher_profiles')
+    .update(payload, { count: 'exact' })
+    .eq('user_id', userId);
+  if (error) {
+    showToast(error.message || 'Could not update teacher review status.');
+    if (button) button.disabled = false;
+    return;
+  }
+  showToast(action === 'approve' ? 'Teacher approved.' : 'Teacher application rejected.');
+  await loadAdminApplications();
+}
+
+$('#adminApplicationList')?.addEventListener('click', event => {
+  const button = event.target.closest('[data-admin-action]');
+  if (!button) return;
+  updateTeacherReview(button.dataset.teacherId, button.dataset.adminAction);
+});
+$('#adminSearch')?.addEventListener('input', renderAdminApplications);
+$('#adminStatusFilter')?.addEventListener('change', renderAdminApplications);
+$('#refreshAdminBtn')?.addEventListener('click', loadAdminApplications);
 
 async function loadTeacherProfile(user, profile) {
   const panel = $('#teacherPanel');
