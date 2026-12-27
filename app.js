@@ -1,9 +1,4 @@
-const tutorData = [
-  {id:"t1",name:"Dr. Ananya Sharma",subject:"Engineering Mathematics",qualification:"Ph.D. Mathematics",experience:"8 years experience",price:600,rating:"4.9",initials:"AS"},
-  {id:"t2",name:"Prof. Rahul Verma",subject:"Computer Science",qualification:"M.Tech Computer Science",experience:"6 years experience",price:500,rating:"4.8",initials:"RV"},
-  {id:"t3",name:"Dr. Priya Nair",subject:"Physics",qualification:"Ph.D. Physics",experience:"9 years experience",price:550,rating:"4.9",initials:"PN"},
-  {id:"t4",name:"Prof. Arjun Mehta",subject:"Data Structures",qualification:"M.Tech Software Engineering",experience:"7 years experience",price:450,rating:"4.7",initials:"AM"}
-];
+let tutorData = [];
 
 const $ = (selector) => document.querySelector(selector);
 const safeRead = (key, fallback) => {
@@ -23,30 +18,53 @@ function showToast(message) {
   toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
 }
 
-function renderTutors() {
+async function renderTutors() {
   const query = $("#searchInput").value.trim().toLowerCase();
-  const filtered = tutorData.filter(t => {
-    const matchesQuery = `${t.name} ${t.subject} ${t.qualification}`.toLowerCase().includes(query);
-    const matchesSubject = activeSubject === "All" || t.subject === activeSubject;
-    return matchesQuery && matchesSubject;
+  const grid = $("#tutorGrid");
+  if (!supabaseClient) {
+    grid.innerHTML = '<div class="empty-state">Teacher listings will appear when the platform connection is available.</div>';
+    $("#resultCount").textContent = "0 teachers";
+    $("#noResults").hidden = true;
+    return;
+  }
+  grid.innerHTML = '<div class="empty-state">Loading approved teachers…</div>';
+  const { data: teachers, error } = await supabaseClient.from("teacher_profiles")
+    .select("user_id, headline, qualifications, subjects, experience_years, hourly_rate_paise, verified, bio")
+    .eq("verified", true).order("hourly_rate_paise", { ascending: true });
+  if (error) {
+    console.warn("Teacher discovery:", error.message);
+    grid.innerHTML = '<div class="empty-state">Teacher listings could not be loaded. Please try again.</div>';
+    $("#resultCount").textContent = "Unavailable";
+    return;
+  }
+  const ids = (teachers || []).map(t => t.user_id);
+  const { data: profiles, error: profileError } = ids.length
+    ? await supabaseClient.from("profiles").select("id, full_name").in("id", ids)
+    : { data: [], error: null };
+  if (profileError) console.warn("Teacher names:", profileError.message);
+  const names = new Map((profiles || []).map(p => [p.id, p.full_name]));
+  tutorData = (teachers || []).map(t => {
+    const name = names.get(t.user_id) || "Verified teacher";
+    return { id:t.user_id, name, subject:Array.isArray(t.subjects)?t.subjects.join(", "):"",
+      qualification:t.qualifications||"Qualifications shared on profile",
+      experience:(Number(t.experience_years)||0)+" years experience",
+      price:Math.round((Number(t.hourly_rate_paise)||0)/100), rating:"",
+      initials:name.split(/\s+/).map(v=>v[0]).join("").slice(0,2).toUpperCase(),
+      headline:t.headline||"", bio:t.bio||"" };
   });
-  $("#resultCount").textContent = `${filtered.length} tutor${filtered.length === 1 ? "" : "s"}`;
+  const filtered = tutorData.filter(t =>
+    (`${t.name} ${t.subject} ${t.qualification} ${t.headline}`).toLowerCase().includes(query) &&
+    (activeSubject === "All" || t.subject.toLowerCase().includes(activeSubject.toLowerCase())));
+  $("#resultCount").textContent = `${filtered.length} teacher${filtered.length===1?"":"s"}`;
   $("#noResults").hidden = filtered.length > 0;
-  $("#tutorGrid").innerHTML = filtered.map(t => `
-    <article class="tutor-card">
-      <div class="tutor-top">
-        <div class="avatar">${t.initials}</div>
-        <div><div class="tutor-name">${escapeHtml(t.name)}</div><div class="tutor-qual">${escapeHtml(t.qualification)}</div></div>
-        <span class="rating">★ ${t.rating}</span>
-      </div>
-      <div class="subject">${escapeHtml(t.subject)}</div>
-      <div class="experience">${escapeHtml(t.experience)}</div>
-      <div class="tutor-bottom">
-        <div class="price">₹${t.price}<small> / class</small></div>
-        <button class="primary-btn book-btn" data-id="${t.id}">Book class →</button>
-      </div>
-    </article>`).join("");
-  document.querySelectorAll(".book-btn").forEach(btn => btn.addEventListener("click", () => openBooking(btn.dataset.id)));
+  grid.innerHTML = filtered.map(t => `
+    <article class="tutor-card"><div class="tutor-top"><div class="avatar">${escapeHtml(t.initials)}</div>
+    <div><div class="tutor-name">${escapeHtml(t.name)}</div><div class="tutor-qual">${escapeHtml(t.qualification)}</div></div>
+    <span class="rating">✓ Verified</span></div><div class="subject">${escapeHtml(t.headline||t.subject)}</div>
+    <div class="experience">${escapeHtml(t.subject)} · ${escapeHtml(t.experience)}</div>
+    <div class="tutor-bottom"><div class="price">₹${t.price.toLocaleString("en-IN")}<small> / hour</small></div>
+    <button class="primary-btn book-btn" data-id="${t.id}">View availability →</button></div></article>`).join("");
+  grid.querySelectorAll(".book-btn").forEach(btn=>btn.addEventListener("click",()=>openBooking(btn.dataset.id)));
 }
 
 function escapeHtml(value) {
@@ -60,7 +78,7 @@ function openBooking(id) {
   if (!currentTutor) return;
   $("#dialogTutorName").textContent = currentTutor.name;
   $("#dialogSubject").textContent = currentTutor.subject;
-  $("#dialogPrice").textContent = `₹${currentTutor.price}`;
+  $("#dialogPrice").textContent = `₹${currentTutor.price} / hour`;
   $("#selectedTutorId").value = currentTutor.id;
   const date = new Date();
   date.setDate(date.getDate() + 1);
@@ -155,7 +173,6 @@ $("#installBtn").addEventListener("click", async () => {
   $("#installBtn").hidden = true;
 });
 
-renderTutors();
 renderBookings();
 
 // Supabase email authentication (student/teacher self-registration).
@@ -386,4 +403,5 @@ if (supabaseClient) {
     setTimeout(() => refreshAuthState(), 0);
   });
   refreshAuthState();
+  renderTutors();
 }
