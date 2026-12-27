@@ -73,35 +73,60 @@ function escapeHtml(value) {
   }[char]));
 }
 
-function openBooking(id) {
+let availableSlots = [];
+async function openBooking(id) {
   currentTutor = tutorData.find(t => t.id === id);
   if (!currentTutor) return;
+  const { data: { user } } = await supabaseClient.auth.getUser();
+  if (!user) { showToast("Sign in as a student to book a class."); openAuth(); return; }
+  const { data: profile } = await supabaseClient.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  if (profile?.role !== "student") { showToast("Only student accounts can book classes."); return; }
   $("#dialogTutorName").textContent = currentTutor.name;
   $("#dialogSubject").textContent = currentTutor.subject;
-  $("#dialogPrice").textContent = `₹${currentTutor.price} / hour`;
+  $("#dialogPrice").textContent = `₹${currentTutor.price.toLocaleString("en-IN")} / hour`;
   $("#selectedTutorId").value = currentTutor.id;
-  const date = new Date();
-  date.setDate(date.getDate() + 1);
   $("#classDate").min = new Date().toISOString().slice(0,10);
-  $("#classDate").value = date.toISOString().slice(0,10);
+  $("#classDate").value = "";
+  $("#classTime").innerHTML = '<option value="">Choose a date first</option>';
+  $("#confirmBooking").disabled = true;
   $("#bookingDialog").showModal();
 }
-
-function renderBookings() {
-  $("#bookingCount").textContent = bookings.length;
-  const list = $("#bookingList");
-  if (!bookings.length) {
-    list.innerHTML = `<div class="empty-state">You have no bookings yet.<br><br>Explore teachers and book your first class.</div>`;
-    return;
-  }
-  list.innerHTML = bookings.map(b => `
-    <div class="booking-row">
-      <div class="avatar">${escapeHtml(b.initials)}</div>
-      <div class="booking-info"><strong>${escapeHtml(b.subject)}</strong><p>${escapeHtml(b.name)} · ${escapeHtml(b.date)} · ${escapeHtml(b.time)}</p><b>₹${Number(b.price).toLocaleString("en-IN")}</b></div>
-      <span class="status">Demo request</span>
-    </div>`).join("") + `<p class="fine-print">These bookings are saved only in this browser on this device. No teacher has been notified and no payment has been taken.</p>`;
+async function loadAvailableSlots() {
+  const date = $("#classDate").value, select = $("#classTime");
+  availableSlots = [];
+  select.innerHTML = '<option value="">Loading…</option>';
+  $("#confirmBooking").disabled = true;
+  if (!date || !currentTutor) return;
+  const from = new Date(date + "T00:00:00").toISOString();
+  const to = new Date(date + "T23:59:59").toISOString();
+  const { data, error } = await supabaseClient.from("teacher_availability")
+    .select("id, starts_at, ends_at").eq("teacher_id", currentTutor.id)
+    .eq("is_booked", false).gte("starts_at", from).lte("starts_at", to)
+    .gt("ends_at", new Date().toISOString()).order("starts_at");
+  if (error) { select.innerHTML = '<option value="">Availability unavailable</option>'; showToast("Could not load availability."); return; }
+  availableSlots = data || [];
+  select.innerHTML = availableSlots.length
+    ? '<option value="">Select an available slot</option>' + availableSlots.map(v => `<option value="${v.id}">${new Date(v.starts_at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})} – ${new Date(v.ends_at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</option>`).join("")
+    : '<option value="">No available slots on this date</option>';
 }
+$("#classDate").addEventListener("change", loadAvailableSlots);
+$("#classTime").addEventListener("change", () => { $("#confirmBooking").disabled = !availableSlots.some(v => v.id === $("#classTime").value); });
 
+async function renderBookings() {
+  const list = $("#bookingList");
+  const { data: { user } } = await supabaseClient.auth.getUser();
+  if (!user) { $("#bookingCount").textContent="0"; list.innerHTML='<div class="empty-state">Sign in to view your bookings.</div>'; return; }
+  const { data, error } = await supabaseClient.from("bookings")
+    .select("id, teacher_id, subject, starts_at, duration_minutes, amount_paise, status")
+    .eq("student_id", user.id).order("starts_at");
+  if (error) { list.innerHTML='<div class="empty-state">Bookings could not be loaded.</div>'; console.warn(error.message); return; }
+  const rows=data||[]; $("#bookingCount").textContent=rows.length;
+  if (!rows.length) { list.innerHTML='<div class="empty-state">You have no bookings yet.<br><br>Explore approved teachers and available classes.</div>'; return; }
+  const ids=[...new Set(rows.map(v=>v.teacher_id))];
+  const { data: profiles }=await supabaseClient.from("profiles").select("id, full_name").in("id",ids);
+  const names=new Map((profiles||[]).map(v=>[v.id,v.full_name||"Teacher"]));
+  list.innerHTML=rows.map(v=>{const dt=new Date(v.starts_at);return `<div class="booking-row"><div class="avatar">${escapeHtml((names.get(v.teacher_id)||"T").slice(0,1))}</div><div class="booking-info"><strong>${escapeHtml(v.subject)}</strong><p>${escapeHtml(names.get(v.teacher_id)||"Teacher")} · ${escapeHtml(dt.toLocaleString())} · ${v.duration_minutes} min</p><b>₹${Math.round(v.amount_paise/100).toLocaleString("en-IN")}</b></div><span class="status">${escapeHtml(v.status)}</span></div>`;}).join("");
+}
 function navigate(page) {
   const pages = {explore:"#exploreSection",bookings:"#bookingsSection",ai:"#aiSection",profile:"#profileSection"};
   Object.entries(pages).forEach(([key, selector]) => {
@@ -119,30 +144,32 @@ $("#subjectChips").addEventListener("click", event => {
   activeSubject = chip.dataset.subject;
   document.querySelectorAll(".chip").forEach(item => item.classList.toggle("active", item === chip));
   renderTutors();
+  renderBookings();
 });
 document.querySelectorAll(".nav-item").forEach(item => item.addEventListener("click", () => navigate(item.dataset.page)));
 
-$("#bookingForm").addEventListener("submit", event => {
+$("#bookingForm").addEventListener("submit", async event => {
   if (event.submitter?.value === "cancel") return;
   event.preventDefault();
-  if (!currentTutor || !$("#classDate").value || !$("#classTime").value) return;
-  const booking = {
-    id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
-    tutorId: currentTutor.id,
-    name: currentTutor.name,
-    subject: currentTutor.subject,
-    initials: currentTutor.initials,
-    price: currentTutor.price,
-    date: $("#classDate").value,
-    time: $("#classTime").value,
-    createdAt: new Date().toISOString()
-  };
-  bookings.unshift(booking);
-  localStorage.setItem("educonnect_bookings", JSON.stringify(bookings));
-  $("#bookingDialog").close();
-  renderBookings();
-  navigate("bookings");
-  showToast("Demo booking saved on this device.");
+  const slotId = $("#classTime").value;
+  if (!currentTutor || !availableSlots.some(v => v.id === slotId)) return;
+  const button = $("#confirmBooking");
+  button.disabled = true; button.textContent = "Confirming…";
+  try {
+    const { data: { user } } = await supabaseClient.auth.getUser();
+    if (!user) throw new Error("Please sign in again.");
+    const { error } = await supabaseClient.rpc("create_class_booking", { p_availability_id: slotId });
+    if (error) throw error;
+    $("#bookingDialog").close();
+    await renderBookings(); navigate("bookings");
+    showToast("Booking request sent to the teacher.");
+  } catch (error) {
+    showToast(error.message || "Booking could not be completed.");
+    await loadAvailableSlots();
+  } finally {
+    button.textContent = "Request this class";
+    button.disabled = !availableSlots.some(v => v.id === $("#classTime").value);
+  }
 });
 
 $("#askAiBtn").addEventListener("click", () => {
@@ -172,8 +199,6 @@ $("#installBtn").addEventListener("click", async () => {
   deferredInstallPrompt = null;
   $("#installBtn").hidden = true;
 });
-
-renderBookings();
 
 // Supabase email authentication (student/teacher self-registration).
 let authMode = 'signin';
