@@ -15,10 +15,19 @@
     <header class="topbar">
       <a class="brand" href="#" aria-label="AcharyaVana AI home">
         <span class="brand-mark">A</span>
-        <span><strong>AcharyaVana AI</strong><small>Learn. Connect. Achieve.</small></span>
+        <span><strong>AcharyaVana AI</strong><small>Learn • Connect • Excel</small></span>
       </a>
+      <nav class="top-navigation" aria-label="Main navigation">
+        <button class="nav-item active" data-page="explore" type="button">Home</button>
+        <button class="nav-item" data-page="explore" type="button">Find a Teacher</button>
+        <button class="nav-item" data-page="profile" type="button">Become a Teacher</button>
+        <button class="nav-item" data-page="ai" type="button">AI Tutor</button>
+        <a href="#platformFeatures">About Us</a>
+        <a href="#platformFooter">Help</a>
+      </nav>
       <div class="top-actions">
-        <button class="secondary-btn" id="authOpenBtn" type="button">Sign in</button>
+        <button class="secondary-btn" id="authOpenBtn" type="button">Login</button>
+        <button class="primary-btn signup-shortcut" type="button" onclick="document.querySelector('#authOpenBtn').click()">Sign Up</button>
         <button class="icon-btn" id="installBtn" hidden aria-label="Install app">⇩</button>
       </div>
     </header>
@@ -26,28 +35,38 @@
     <main>
       <section class="hero">
         <div class="hero-copy">
-          <span class="eyebrow">YOUR LEARNING PARTNER</span>
-          <h1>Learn from the right<br><em>expert, every time.</em></h1>
-          <p>Discover trusted tutors, book live classes and get study support with AI.</p>
+          <span class="eyebrow">LEARN • CONNECT • EXCEL</span>
+          <h1>Your Personal<br>Learning Partner<br><em>— Powered by AI</em></h1>
+          <p>Book expert teachers for live online classes or get instant help from our AI Tutor — anytime, anywhere.</p>
         </div>
         <div class="hero-art" aria-hidden="true">
-          <div class="orb orb-one"></div><div class="orb orb-two"></div>
-          <div class="book-emoji">✦</div>
-          <div class="hero-pill">Learn smarter</div>
+          <div class="hero-glow"></div>
+          <div class="study-orbit orbit-a"></div><div class="study-orbit orbit-b"></div>
+          <div class="learning-card"><span class="live-dot"></span><b>Live learning</b><div class="teacher-avatar">A</div><div class="video-lines"><i></i><i></i><i></i></div></div>
+          <div class="study-note">✦ Learn smarter.<br>Achieve greater.</div>
+          <div class="book-stack"><span>✧</span><b>AI</b><small>STUDY</small></div>
         </div>
         <label class="searchbox">
           <span>⌕</span>
-          <input id="searchInput" type="search" placeholder="Search subjects, tutors or topics" autocomplete="off">
-          <kbd>Search</kbd>
+          <input id="searchInput" type="search" placeholder="Search for a subject, teacher or skill..." autocomplete="off">
+          <button class="search-action" type="button" onclick="document.querySelector('#exploreSection').scrollIntoView({behavior:'smooth'})">Find Teachers →</button>
         </label>
+        <div class="hero-benefits">
+          <div><b>♧</b><span>Expert<br>Teachers</span></div><div><b>ϟ</b><span>Instant<br>AI Tutor</span></div>
+          <div><b>▦</b><span>Flexible<br>Scheduling</span></div><div><b>♢</b><span>Secure &<br>Trusted</span></div>
+        </div>
       </section>
-
       <section class="stats" aria-label="Platform highlights">
-        <div class="stat"><span class="stat-icon blue">▣</span><strong id="bookingCount">0</strong><small>My bookings</small></div>
-        <div class="stat"><span class="stat-icon green">▤</span><strong>12+</strong><small>Subjects</small></div>
-        <div class="stat"><span class="stat-icon purple">✧</span><strong>AI</strong><small>Study support</small></div>
+        <div class="stat"><span class="stat-icon blue">♙</span><strong>Expert</strong><small>Book online classes</small></div>
+        <div class="stat"><span class="stat-icon green">✧</span><strong>AI Tutor</strong><small>Instant study support</small></div>
+        <div class="stat"><span class="stat-icon purple">▦</span><strong>Flexible</strong><small>Learn on your schedule</small></div>
       </section>
-
+      <section class="feature-strip" id="platformFeatures" aria-label="Learning features">
+        <article class="feature-card"><span class="feature-icon feature-blue">♙</span><div><h3>Book Online Classes</h3><p>Connect with teachers in your subject.</p></div></article>
+        <article class="feature-card"><span class="feature-icon feature-violet">✧</span><div><h3>Try Our AI Tutor</h3><p>Get instant study help and explanations.</p></div></article>
+        <article class="feature-card"><span class="feature-icon feature-green">↗</span><div><h3>Track Your Progress</h3><p>Keep your learning journey organized.</p></div></article>
+        <article class="feature-card"><span class="feature-icon feature-gold">☆</span><div><h3>Flexible Learning</h3><p>Learn at your own pace and schedule.</p></div></article>
+      </section>
       <section class="content-section" id="exploreSection">
         <div class="section-heading">
           <div><span class="eyebrow dark">LEARN WITH EXPERTS</span><h2>Find your teacher</h2></div>
@@ -118,6 +137,7 @@
         </div>
         <p class="fine-print">Prices are proposed examples, not active offers. Selecting a plan does not create a subscription or charge you.</p>
       </section>
+      <section class="join-banner" id="platformFooter"><div><span>ACHARYAVANA AI</span><h2>Join AcharyaVana AI Today!</h2><p>Unlock your potential with expert guidance and AI-powered learning.</p><a href="#exploreSection">Get Started Free →</a></div><div class="banner-emblem" aria-hidden="true">✦</div></section>
     </main>
 
     <nav class="bottom-nav" aria-label="Main navigation">
