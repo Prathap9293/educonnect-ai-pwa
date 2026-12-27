@@ -279,6 +279,55 @@ async function refreshAuthState() {
 }
 
 
+ 
+async function loadTeacherAvailability(userId) {
+  const { data, error } = await supabaseClient.from('teacher_availability')
+    .select('id, starts_at, ends_at, is_booked').eq('teacher_id', userId)
+    .gte('starts_at', new Date().toISOString()).order('starts_at').limit(20);
+  const target = $('#teacherSlotList');
+  if (!target) return;
+  if (error) { target.textContent = 'Could not load your availability.'; return; }
+  target.innerHTML = (data || []).map(slot => `<div class="booking-row">
+    <div class="booking-info"><strong>${escapeHtml(new Date(slot.starts_at).toLocaleString())}</strong>
+    <p>${escapeHtml(new Date(slot.ends_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))}</p></div>
+    <span class="status">${slot.is_booked ? 'Booked' : 'Available'}</span>
+    ${slot.is_booked ? '' : `<button class="secondary-btn remove-slot" data-id="${slot.id}" type="button">Remove</button>`}
+  </div>`).join('') || '<p class="fine-print">No future slots added yet.</p>';
+  target.querySelectorAll('.remove-slot').forEach(button => button.addEventListener('click', async () => {
+    const { error: deleteError } = await supabaseClient.from('teacher_availability')
+      .delete().eq('id', button.dataset.id).eq('teacher_id', userId).eq('is_booked', false);
+    if (deleteError) { showToast('Could not remove this slot.'); return; }
+    await loadTeacherAvailability(userId);
+    showToast('Availability slot removed.');
+  }));
+}
+
+$('#availabilityDate')?.setAttribute('min', new Date().toISOString().slice(0,10));
+$('#availabilityForm')?.addEventListener('submit', async event => {
+  event.preventDefault();
+  const message = $('#availabilityMessage');
+  const date = $('#availabilityDate').value;
+  const startTime = $('#availabilityStart').value;
+  const endTime = $('#availabilityEnd').value;
+  const { data: { user } } = await supabaseClient.auth.getUser();
+  if (!user || !date || !startTime || !endTime) return;
+  const startsAt = new Date(`${date}T${startTime}`);
+  const endsAt = new Date(`${date}T${endTime}`);
+  if (startsAt <= new Date() || endsAt <= startsAt) {
+    message.textContent = 'Choose a future date and an end time after the start time.'; return;
+  }
+  const { error } = await supabaseClient.from('teacher_availability').insert({
+    teacher_id: user.id, starts_at: startsAt.toISOString(), ends_at: endsAt.toISOString(), is_booked: false
+  });
+  if (error) {
+    message.textContent = error.code === '23505' ? 'A slot already starts at this time.' : (error.message || 'Could not add availability.');
+    return;
+  }
+  message.textContent = 'Availability added.';
+  await loadTeacherAvailability(user.id);
+  showToast('Your availability is now visible to students.');
+});
+
 async function loadTeacherProfile(user, profile) {
   const panel = $('#teacherPanel');
   if (!panel) return;
@@ -307,6 +356,8 @@ async function loadTeacherProfile(user, profile) {
   $('#teacherBio').value = data.bio || '';
   $('#teacherApprovalStatus').textContent = data.verified ? 'Approved' : 'Pending review';
   $('#teacherApprovalStatus').classList.toggle('approved', !!data.verified);
+  $('#teacherAvailabilityPanel').hidden = !data.verified;
+  if (data.verified) loadTeacherAvailability(user.id);
   $('#saveTeacherProfile').disabled = !!data.verified;
   if (data.verified) {
     $('#teacherProfileMessage').textContent = 'Your profile has been approved. Contact support if you need to change it.';
