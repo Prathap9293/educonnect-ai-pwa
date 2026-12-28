@@ -327,6 +327,30 @@ $('#authOpenBtn').addEventListener('click', async () => {
 $('#authCloseBtn').addEventListener('click', () => authDialog.close());
 authModeBtn.addEventListener('click', () => setAuthMode(authMode === 'signin' ? 'signup' : 'signin'));
 
+$('#authResetBtn')?.addEventListener('click', async () => {
+  if (!supabaseClient) return;
+  const email = $('#authEmail').value.trim();
+  if (!email) {
+    authMessage.textContent = 'Enter your email address first, then choose Forgot password.';
+    $('#authEmail').focus();
+    return;
+  }
+  const resetBtn = $('#authResetBtn');
+  resetBtn.disabled = true;
+  authMessage.textContent = 'Sending a secure password-reset link…';
+  try {
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin
+    });
+    if (error) throw error;
+    authMessage.textContent = 'If an account exists for this email, a password-reset link has been sent. Check your inbox and spam folder.';
+  } catch (error) {
+    authMessage.textContent = error.message || 'Could not send the reset email. Please try again.';
+  } finally {
+    resetBtn.disabled = false;
+  }
+});
+
 authForm.addEventListener('submit', async event => {
   event.preventDefault();
   if (!supabaseClient) {
@@ -381,8 +405,25 @@ $('#signOutBtn').addEventListener('click', async () => {
 });
 
 if (supabaseClient) {
-  supabaseClient.auth.onAuthStateChange((_event, _session) => {
+  supabaseClient.auth.onAuthStateChange((event, _session) => {
     // Defer profile lookup to avoid doing additional Supabase work inside the auth callback.
+    if (event === 'PASSWORD_RECOVERY') {
+      setTimeout(async () => {
+        const nextPassword = window.prompt('Enter a new password (at least 8 characters):');
+        if (nextPassword === null) {
+          showToast('Password update cancelled. Request another reset link when ready.');
+          return;
+        }
+        if (nextPassword.length < 8) {
+          showToast('Use at least 8 characters. Request another reset link to try again.');
+          return;
+        }
+        const { error } = await supabaseClient.auth.updateUser({ password: nextPassword });
+        if (error) showToast(error.message || 'Password could not be updated.');
+        else showToast('Password updated. You can now sign in.');
+      }, 0);
+      return;
+    }
     setTimeout(() => refreshAuthState(), 0);
   });
   refreshAuthState();
