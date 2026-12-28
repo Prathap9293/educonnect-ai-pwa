@@ -128,6 +128,21 @@
             <button class="primary-btn full" id="saveTeacherProfile" type="submit">Save teacher profile</button>
             <p id="teacherProfileMessage" class="fine-print" aria-live="polite"></p>
           </form>
+          <section id="teacherAvailabilityPanel" hidden>
+            <h3 class="subheading">Manage class availability</h3>
+            <p class="fine-print">Add future time slots that students can request. Booked slots are locked automatically.</p>
+            <form id="availabilityForm" class="teacher-form">
+              <label class="field-label" for="availabilityDate">Date</label>
+              <input class="form-control" id="availabilityDate" type="date" required>
+              <label class="field-label" for="availabilityStart">Start time</label>
+              <input class="form-control" id="availabilityStart" type="time" required>
+              <label class="field-label" for="availabilityEnd">End time</label>
+              <input class="form-control" id="availabilityEnd" type="time" required>
+              <button class="primary-btn full" type="submit">Add available slot</button>
+              <p id="availabilityMessage" class="fine-print" aria-live="polite"></p>
+            </form>
+            <div id="teacherSlotList"></div>
+          </section>
         </section>
         <h3 class="subheading">Choose a membership plan</h3>
         <div class="plan-list">
