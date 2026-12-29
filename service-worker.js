@@ -1,4 +1,4 @@
-const CACHE_NAME = "acharyavana-ai-v038";
+const CACHE_NAME = "acharyavana-ai-v039";
 const APP_SHELL = [
   "./",
   "./index.html",
