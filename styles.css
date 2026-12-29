@@ -111,3 +111,11 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #e6ad
 @media(max-width:420px){.account-actions{align-items:flex-start;flex-direction:column}.account-actions button{width:100%}}
 
 .account-details{margin:20px 0 24px;padding:20px;border:1px solid var(--line);border-radius:18px;background:#fff}.account-details h3{margin:0 0 14px;color:var(--navy);font-size:17px}.account-details dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}.account-details dl>div{padding:12px;border-radius:12px;background:#f5f8fd;min-width:0}.account-details dt{font-size:10px;color:var(--muted);margin-bottom:5px}.account-details dd{margin:0;color:var(--navy);font-size:13px;font-weight:750;overflow-wrap:anywhere}.account-details .account-actions{margin:18px 0 0;padding:14px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent}@media(max-width:480px){.account-details dl{grid-template-columns:1fr}.top-actions{gap:5px}.top-actions .secondary-btn{padding:7px 9px;font-size:11px}}
+
+/* Account profile layout aligned with the approved mobile reference */
+.profile-card{background:#fff;border-color:#e8edf4;padding:16px;border-radius:16px;min-height:78px}
+.profile-details h3{font-size:15px;font-weight:800}
+.profile-details .muted{font-size:11px;line-height:1.45}
+.account-signout{margin:8px 0 18px;padding:0;border:0;background:transparent}
+.account-signout .full{width:100%;margin:0;background:#fff;color:var(--navy);border:1px solid #dce3ec;box-shadow:none;border-radius:11px;padding:10px;font-weight:700}
+.account-signout .full:hover{background:#f7f9fc}
