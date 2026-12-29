@@ -256,6 +256,7 @@ function renderSignedInUser(user, profile) {
     $('#profileAvatar').textContent = 'G';
     $('#authOpenBtn').textContent = 'Sign in';
     $('#accountActions').hidden = true;
+    $('#headerSignOutBtn').hidden = true;
     return;
   }
   const name = profile?.full_name || user.user_metadata?.full_name || 'AcharyaVana AI user';
@@ -268,6 +269,7 @@ function renderSignedInUser(user, profile) {
   $('#profileAvatar').textContent = name.trim().charAt(0).toUpperCase();
   $('#authOpenBtn').textContent = 'Account';
   $('#accountActions').hidden = false;
+  $('#headerSignOutBtn').hidden = false;
 }
 
 async function refreshAuthState() {
@@ -597,11 +599,10 @@ authForm.addEventListener('submit', async event => {
   }
 });
 
-$('#signOutBtn').addEventListener('click', async () => {
+async function signOutCurrentDevice() {
   if (!supabaseClient) return;
-  const button = $('#signOutBtn');
-  button.disabled = true;
-  button.textContent = 'Signing out…';
+  const buttons = [$('#signOutBtn'), $('#headerSignOutBtn')].filter(Boolean);
+  buttons.forEach(button => { button.disabled = true; button.textContent = 'Signing out…'; });
   try {
     const { error } = await supabaseClient.auth.signOut({ scope: 'local' });
     if (error) throw error;
@@ -611,10 +612,11 @@ $('#signOutBtn').addEventListener('click', async () => {
   } catch (error) {
     showToast(error.message || 'Could not sign out. Please try again.');
   } finally {
-    button.disabled = false;
-    button.textContent = 'Sign out';
+    buttons.forEach(button => { button.disabled = false; button.textContent = 'Sign out'; });
   }
-});
+}
+$('#signOutBtn').addEventListener('click', signOutCurrentDevice);
+$('#headerSignOutBtn').addEventListener('click', signOutCurrentDevice);
 
 if (supabaseClient) {
   supabaseClient.auth.onAuthStateChange((event, _session) => {
