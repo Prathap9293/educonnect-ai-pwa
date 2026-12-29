@@ -269,7 +269,7 @@ function renderSignedInUser(user, profile) {
   const name = profile?.full_name || user.user_metadata?.full_name || 'AcharyaVana AI user';
   $('#profileName').textContent = name;
   $('#profileEmail').textContent = user.email || '';
-  $('#profileRole').textContent = profile?.role ? `Account type: ${profile.role}` : 'Profile is being prepared';
+  $('#profileRole').textContent = profile?.role ? profile.role.charAt(0).toUpperCase() + profile.role.slice(1) : 'Profile is being prepared';
   $('#accountFullName').textContent = name;
   $('#accountEmail').textContent = user.email || 'Not available';
   $('#accountType').textContent = profile?.role || 'Profile pending';
