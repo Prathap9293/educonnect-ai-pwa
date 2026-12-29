@@ -255,7 +255,12 @@ function renderSignedInUser(user, profile) {
     if ($('#adminNavItem')) $('#adminNavItem').hidden = true;
     $('#profileAvatar').textContent = 'G';
     $('#authOpenBtn').textContent = 'Sign in';
-    $('#accountActions').hidden = true;
+    $('#accountDetails').hidden = true;
+    $('#teacherTopNav').textContent = 'Become a Teacher';
+    $('#bookingsNavItem').hidden = false;
+    $('#aiNavItem').hidden = false;
+    $('#heroTitle').innerHTML = 'Your Personal<br>Learning Partner<br><em>— Powered by AI</em>';
+    $('#heroDescription').textContent = 'Book expert teachers for live online classes or get instant help from our AI Tutor — anytime, anywhere.';
     $('#headerSignOutBtn').hidden = true;
     return;
   }
@@ -263,12 +268,28 @@ function renderSignedInUser(user, profile) {
   $('#profileName').textContent = name;
   $('#profileEmail').textContent = user.email || '';
   $('#profileRole').textContent = profile?.role ? `Account type: ${profile.role}` : 'Profile is being prepared';
+  $('#accountFullName').textContent = name;
+  $('#accountEmail').textContent = user.email || 'Not available';
+  $('#accountType').textContent = profile?.role || 'Profile pending';
+  $('#accountStatus').textContent = user.email_confirmed_at ? 'Email confirmed' : 'Email confirmation pending';
+  $('#accountDetails').hidden = false;
+  const isTeacher = profile?.role === 'teacher';
+  $('#teacherTopNav').textContent = isTeacher ? 'Teacher workspace' : 'Become a Teacher';
+  $('#bookingsNavItem').hidden = isTeacher;
+  $('#aiNavItem').hidden = isTeacher;
+  if (isTeacher) {
+    $('#heroTitle').innerHTML = 'Your Teaching<br>Workspace<br><em>— Grow with us</em>';
+    $('#heroDescription').textContent = 'Manage your teaching profile, approval status and class availability from one place.';
+  } else {
+    $('#heroTitle').innerHTML = 'Your Personal<br>Learning Partner<br><em>— Powered by AI</em>';
+    $('#heroDescription').textContent = 'Book expert teachers for live online classes or get instant help from our AI Tutor — anytime, anywhere.';
+  }
   const isAdmin = profile?.role === 'admin';
   if ($('#adminNavItem')) $('#adminNavItem').hidden = !isAdmin;
   if ($('#adminPanel')) $('#adminPanel').hidden = !isAdmin;
   $('#profileAvatar').textContent = name.trim().charAt(0).toUpperCase();
   $('#authOpenBtn').textContent = 'Account';
-  $('#accountActions').hidden = false;
+  $('#accountDetails').hidden = false;
   $('#headerSignOutBtn').hidden = false;
 }
 
