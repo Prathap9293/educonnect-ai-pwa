@@ -268,15 +268,18 @@ function renderSignedInUser(user, profile) {
     return;
   }
   const name = profile?.full_name || user.user_metadata?.full_name || 'AcharyaVana AI user';
+  const rawRole = profile?.role || user.user_metadata?.role || user.app_metadata?.role || '';
+  const role = String(rawRole).trim().toLowerCase();
+  const displayRole = role === 'teacher' ? 'Teacher' : role === 'student' ? 'Student' : role === 'admin' ? 'Admin' : 'Profile is being prepared';
   $('#profileName').textContent = name;
   $('#profileEmail').textContent = user.email || '';
-  $('#profileRole').textContent = profile?.role ? profile.role.charAt(0).toUpperCase() + profile.role.slice(1) : 'Profile is being prepared';
+  $('#profileRole').textContent = displayRole;
   $('#accountFullName').textContent = name;
   $('#accountEmail').textContent = user.email || 'Not available';
-  $('#accountType').textContent = profile?.role || 'Profile pending';
+  $('#accountType').textContent = displayRole;
   $('#accountStatus').textContent = user.email_confirmed_at ? 'Email confirmed' : 'Email confirmation pending';
   $('#accountDetails').hidden = false;
-  const isTeacher = profile?.role === 'teacher';
+  const isTeacher = role === 'teacher';
   $('#teacherTopNav').textContent = isTeacher ? 'Teacher workspace' : 'Become a Teacher';
   $('#bookingsNavItem').hidden = isTeacher;
   $('#aiNavItem').hidden = isTeacher;
@@ -287,7 +290,7 @@ function renderSignedInUser(user, profile) {
     $('#heroTitle').innerHTML = 'Your Personal<br>Learning Partner<br><em>— Powered by AI</em>';
     $('#heroDescription').textContent = 'Book expert teachers for live online classes or get instant help from our AI Tutor — anytime, anywhere.';
   }
-  const isAdmin = profile?.role === 'admin';
+  const isAdmin = role === 'admin';
   if ($('#adminNavItem')) $('#adminNavItem').hidden = !isAdmin;
   if ($('#adminPanel')) $('#adminPanel').hidden = !isAdmin;
   $('#profileAvatar').textContent = name.trim().charAt(0).toUpperCase();
