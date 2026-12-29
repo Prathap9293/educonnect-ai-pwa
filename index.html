@@ -20,7 +20,7 @@
       <nav class="top-navigation" aria-label="Main navigation">
         <button class="nav-item active" data-page="explore" type="button">Home</button>
         <button class="nav-item" data-page="explore" type="button">Find a Teacher</button>
-        <button class="nav-item" data-page="profile" type="button">Become a Teacher</button>
+        <button class="nav-item" id="teacherTopNav" data-page="profile" type="button">Become a Teacher</button>
         <button class="nav-item" data-page="ai" type="button">AI Tutor</button>
         <a href="#platformFeatures">About Us</a>
         <a href="#platformFooter">Help</a>
@@ -37,8 +37,8 @@
       <section class="hero">
         <div class="hero-copy">
           <span class="eyebrow">LEARN • CONNECT • EXCEL</span>
-          <h1>Your Personal<br>Learning Partner<br><em>— Powered by AI</em></h1>
-          <p>Book expert teachers for live online classes or get instant help from our AI Tutor — anytime, anywhere.</p>
+          <h1 id="heroTitle">Your Personal<br>Learning Partner<br><em>— Powered by AI</em></h1>
+          <p id="heroDescription">Book expert teachers for live online classes or get instant help from our AI Tutor — anytime, anywhere.</p>
         </div>
         <div class="hero-art" aria-hidden="true">
           <div class="hero-glow"></div>
@@ -109,7 +109,7 @@
           <div class="avatar large" id="profileAvatar">G</div>
           <div class="profile-details"><h3 id="profileName">Guest account</h3><p class="muted" id="profileEmail">Sign in to manage your profile</p><p class="muted" id="profileRole"></p></div>
         </div>
-        <div class="account-actions" id="accountActions" hidden><div><strong>Account access</strong><p>Sign out securely from this device.</p></div><button class="secondary-btn" id="signOutBtn" type="button">Sign out</button></div>
+        <div class="account-details" id="accountDetails" hidden><h3>Account details</h3><dl><div><dt>Full name</dt><dd id="accountFullName">—</dd></div><div><dt>Email address</dt><dd id="accountEmail">—</dd></div><div><dt>Account type</dt><dd id="accountType">—</dd></div><div><dt>Account status</dt><dd id="accountStatus">Signed in</dd></div></dl><div class="account-actions"><div><strong>Account access</strong><p>Sign out securely from this device.</p></div><button class="secondary-btn" id="signOutBtn" type="button">Sign out</button></div></div>
         <section id="teacherPanel" class="teacher-panel" hidden>
           <div class="section-heading"><div><span class="eyebrow dark">TEACHER WORKSPACE</span><h2>Teacher profile</h2></div><span id="teacherApprovalStatus" class="status">Pending review</span></div>
           <p class="fine-print">Complete your teaching profile. It will remain private until an administrator reviews and approves it.</p>
@@ -174,8 +174,8 @@
 
     <nav class="bottom-nav" aria-label="Main navigation">
       <button class="nav-item active" data-page="explore"><span>⌂</span><small>Explore</small></button>
-      <button class="nav-item" data-page="bookings"><span>▣</span><small>Bookings</small></button>
-      <button class="nav-item" data-page="ai"><span>✧</span><small>AI Tutor</small></button>
+      <button class="nav-item" id="bookingsNavItem" data-page="bookings"><span>▣</span><small>Bookings</small></button>
+      <button class="nav-item" id="aiNavItem" data-page="ai"><span>✧</span><small>AI Tutor</small></button>
       <button class="nav-item" data-page="profile"><span>♙</span><small>Profile</small></button>
       <button class="nav-item" data-page="admin" id="adminNavItem" hidden><span>▤</span><small>Admin</small></button>
     </nav>
