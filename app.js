@@ -255,7 +255,7 @@ function renderSignedInUser(user, profile) {
     if ($('#adminNavItem')) $('#adminNavItem').hidden = true;
     $('#profileAvatar').textContent = 'G';
     $('#authOpenBtn').textContent = 'Sign in';
-    $('#signOutBtn').hidden = true;
+    $('#accountActions').hidden = true;
     return;
   }
   const name = profile?.full_name || user.user_metadata?.full_name || 'AcharyaVana AI user';
@@ -267,7 +267,7 @@ function renderSignedInUser(user, profile) {
   if ($('#adminPanel')) $('#adminPanel').hidden = !isAdmin;
   $('#profileAvatar').textContent = name.trim().charAt(0).toUpperCase();
   $('#authOpenBtn').textContent = 'Account';
-  $('#signOutBtn').hidden = false;
+  $('#accountActions').hidden = false;
 }
 
 async function refreshAuthState() {
@@ -599,10 +599,21 @@ authForm.addEventListener('submit', async event => {
 
 $('#signOutBtn').addEventListener('click', async () => {
   if (!supabaseClient) return;
-  const { error } = await supabaseClient.auth.signOut();
-  if (error) { showToast(error.message); return; }
-  renderSignedInUser(null, null);
-  showToast('You have signed out.');
+  const button = $('#signOutBtn');
+  button.disabled = true;
+  button.textContent = 'Signing out…';
+  try {
+    const { error } = await supabaseClient.auth.signOut({ scope: 'local' });
+    if (error) throw error;
+    renderSignedInUser(null, null);
+    navigate('explore');
+    showToast('You have signed out of this device.');
+  } catch (error) {
+    showToast(error.message || 'Could not sign out. Please try again.');
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Sign out';
+  }
 });
 
 if (supabaseClient) {
