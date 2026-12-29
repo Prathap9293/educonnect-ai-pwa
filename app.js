@@ -255,6 +255,8 @@ function renderSignedInUser(user, profile) {
     if ($('#adminNavItem')) $('#adminNavItem').hidden = true;
     $('#profileAvatar').textContent = 'G';
     $('#authOpenBtn').textContent = 'Sign in';
+    $('#authOpenBtn').title = 'Sign in to your account';
+    $('#signupShortcut').hidden = false;
     $('#accountDetails').hidden = true;
     $('#teacherTopNav').textContent = 'Become a Teacher';
     $('#bookingsNavItem').hidden = false;
@@ -288,7 +290,9 @@ function renderSignedInUser(user, profile) {
   if ($('#adminNavItem')) $('#adminNavItem').hidden = !isAdmin;
   if ($('#adminPanel')) $('#adminPanel').hidden = !isAdmin;
   $('#profileAvatar').textContent = name.trim().charAt(0).toUpperCase();
-  $('#authOpenBtn').textContent = 'Account';
+  $('#authOpenBtn').textContent = name;
+  $('#authOpenBtn').title = `Signed in as ${name} · ${user.email || ''}`;
+  $('#signupShortcut').hidden = true;
   $('#accountDetails').hidden = false;
   $('#headerSignOutBtn').hidden = false;
 }
