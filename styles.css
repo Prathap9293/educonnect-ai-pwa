@@ -102,3 +102,10 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #e6ad
 .admin-actions button{flex:1}
 .admin-actions button:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:650px){.admin-panel{padding:15px}.admin-toolbar{grid-template-columns:1fr}.admin-stats{gap:7px}.admin-stat{padding:10px}.admin-stat strong{font-size:19px}.admin-card-head{align-items:flex-start}}
+
+.account-actions{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:14px 0 22px;padding:16px;border:1px solid var(--line);border-radius:14px;background:#f8faff}
+.account-actions strong{display:block;color:var(--navy);font-size:13px}
+.account-actions p{margin:5px 0 0;color:var(--muted);font-size:11px}
+.account-actions button{flex:0 0 auto;min-width:104px}
+.account-actions button:disabled{opacity:.65;cursor:wait}
+@media(max-width:420px){.account-actions{align-items:flex-start;flex-direction:column}.account-actions button{width:100%}}
