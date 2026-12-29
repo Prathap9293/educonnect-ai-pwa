@@ -128,10 +128,11 @@ async function renderBookings() {
   list.innerHTML=rows.map(v=>{const dt=new Date(v.starts_at);return `<div class="booking-row"><div class="avatar">${escapeHtml((names.get(v.teacher_id)||"T").slice(0,1))}</div><div class="booking-info"><strong>${escapeHtml(v.subject)}</strong><p>${escapeHtml(names.get(v.teacher_id)||"Teacher")} · ${escapeHtml(dt.toLocaleString())} · ${v.duration_minutes} min</p><b>₹${Math.round(v.amount_paise/100).toLocaleString("en-IN")}</b></div><span class="status">${escapeHtml(v.status)}</span></div>`;}).join("");
 }
 function navigate(page) {
-  const pages = {explore:"#exploreSection",bookings:"#bookingsSection",ai:"#aiSection",profile:"#profileSection",admin:"#profileSection"};
+  const pages = {explore:"#exploreSection",bookings:"#bookingsSection",ai:"#aiSection"};
   Object.entries(pages).forEach(([key, selector]) => {
     $(selector).hidden = key !== page;
   });
+  $("#profileSection").hidden = !["profile","admin"].includes(page);
   document.querySelectorAll(".nav-item").forEach(item => item.classList.toggle("active", item.dataset.page === page));
   window.scrollTo({top:0,behavior:"smooth"});
   if (page === "bookings") renderBookings();
