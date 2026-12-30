@@ -130,12 +130,13 @@ async function renderBookings() {
 function navigate(page) {
   const pages = {explore:"#exploreSection",bookings:"#bookingsSection",ai:"#aiSection",teacherHome:"#teacherHomeSection"};
   Object.entries(pages).forEach(([key, selector]) => { $(selector).hidden = key !== page; });
-  $("#profileSection").hidden = !["profile","admin"].includes(page);
+  $("#profileSection").hidden = page !== "profile";
+  $("#adminWorkspace").hidden = page !== "admin";
   document.querySelectorAll(".nav-item").forEach(item => item.classList.toggle("active", item.dataset.page === page));
   window.scrollTo({top:0,behavior:"smooth"});
   if (page === "bookings") renderBookings();
   if (page === "teacherHome") loadTeacherDashboard();
-  if (page === "admin") loadAdminApplications();
+  if (page === "admin") { showAdminView(window.activeAdminView || "overview"); loadAdminOverview(); }
 }
 
 $("#searchInput").addEventListener("input", renderTutors);
@@ -285,6 +286,16 @@ function renderSignedInUser(user, profile) {
   $('#accountStatus').textContent = user.email_confirmed_at ? 'Email confirmed' : 'Email confirmation pending';
   $('#accountDetails').hidden = false;
   const isTeacher = role === 'teacher';
+  const isAdmin = role === 'admin';
+  $('#adminWorkspace').hidden = !isAdmin;
+  $('#adminNavItem').hidden = !isAdmin;
+  $('#exploreNavItem').hidden = isTeacher || isAdmin;
+  $('#bookingsNavItem').hidden = isTeacher || isAdmin;
+  $('#aiNavItem').hidden = isTeacher || isAdmin;
+  if (isAdmin) {
+    $('.hero').hidden = true; $('.stats').hidden = true; $('.feature-strip').hidden = true;
+    $('#exploreSection').hidden = true; $('#teacherHomeSection').hidden = true;
+  }
   $('#teacherTopNav').textContent = isTeacher ? 'Teacher workspace' : 'Become a Teacher';
   $('#teacherTopNav').dataset.page = isTeacher ? 'teacherHome' : 'profile';
   $('#teacherHomeNavItem').hidden = !isTeacher;
@@ -302,9 +313,7 @@ function renderSignedInUser(user, profile) {
     $('#heroTitle').innerHTML = 'Your Personal<br>Learning Partner<br><em>— Powered by AI</em>';
     $('#heroDescription').textContent = 'Book expert teachers for live online classes or get instant help from our AI Tutor — anytime, anywhere.';
   }
-  const isAdmin = role === 'admin';
   if ($('#adminNavItem')) $('#adminNavItem').hidden = !isAdmin;
-  if ($('#adminPanel')) $('#adminPanel').hidden = !isAdmin;
   $('#profileAvatar').textContent = name.trim().charAt(0).toUpperCase();
   $('#authOpenBtn').textContent = name;
   $('#authOpenBtn').title = `Signed in as ${name} · ${user.email || ''}`;
@@ -326,11 +335,19 @@ async function refreshAuthState() {
   renderSignedInUser(user, profile);
   await loadTeacherProfile(user, profile);
   if ((profile?.role || user.user_metadata?.role || '').toLowerCase() === 'teacher') await loadTeacherDashboard(user);
-  if (profile?.role === 'admin') await loadAdminApplications();
+  if (profile?.role === 'admin') { await loadAdminOverview(); await loadAdminApplications(); }
 }
 
 
  
+
+const adminPageInfo={overview:['Platform overview','Monitor activity and manage the AcharyaVana AI platform.'],approvals:['Teacher approvals','Review teaching profiles before they become bookable.'],users:['User management','View registered student and teacher accounts.'],bookings:['Booking management','Review class bookings recorded on the platform.'],payments:['Payments & revenue','Payment processing, commission and settlements.'],teachers:['Teacher management','Browse teacher profiles and verification status.'],ai:['AI Tutor management','Manage usage, access and premium entitlements.'],reviews:['Reviews & reports','Moderate feedback, complaints and reports.'],announcements:['Announcements','Prepare platform notices for students and teachers.'],settings:['Platform settings','Manage protected platform configuration.']};
+function showAdminView(view){if(!adminPageInfo[view])view='overview';window.activeAdminView=view;document.querySelectorAll('[data-admin-view]').forEach(panel=>panel.hidden=panel.dataset.adminView!==view);document.querySelectorAll('[data-admin-page]').forEach(button=>button.classList.toggle('active',button.dataset.adminPage===view));$('#adminPageTitle').textContent=adminPageInfo[view][0];$('#adminPageSubtitle').textContent=adminPageInfo[view][1];if(view==='approvals')loadAdminApplications();if(view==='users')loadAdminUsers();if(view==='bookings')loadAdminBookings();if(view==='teachers')loadAdminTeachers();}
+$('#adminWorkspace')?.addEventListener('click',event=>{const nav=event.target.closest('[data-admin-page]');if(nav){showAdminView(nav.dataset.adminPage);return;}const refresh=event.target.closest('[data-admin-refresh]');if(refresh){if(refresh.dataset.adminRefresh==='users')loadAdminUsers();if(refresh.dataset.adminRefresh==='bookings')loadAdminBookings();if(refresh.dataset.adminRefresh==='teachers')loadAdminTeachers();}});
+async function loadAdminOverview(){if(!supabaseClient)return;const set=(id,value)=>{const el=$(id);if(el)el.textContent=value;};set('#adminTotalUsers','—');set('#adminTotalBookings','—');set('#adminTotalTeachers','—');set('#adminOverviewPending','—');const [users,bookingsResult,teachers]=await Promise.all([supabaseClient.from('profiles').select('id',{count:'exact',head:true}),supabaseClient.from('bookings').select('id',{count:'exact',head:true}),supabaseClient.from('teacher_profiles').select('user_id,verified,review_rejected')]);if(!users.error)set('#adminTotalUsers',users.count??0);else set('#adminTotalUsers','Unavailable');if(!bookingsResult.error)set('#adminTotalBookings',bookingsResult.count??0);else set('#adminTotalBookings','Restricted');if(!teachers.error){const rows=teachers.data||[];set('#adminTotalTeachers',rows.filter(row=>row.verified).length);set('#adminOverviewPending',rows.filter(row=>!row.verified&&!row.review_rejected).length);}else{set('#adminTotalTeachers','Unavailable');set('#adminOverviewPending','Unavailable');}const priority=$('#adminPriorityList');if(priority)priority.innerHTML=teachers.error?'<p class="admin-muted">Teacher application data is not available. Check administrator table permissions.</p>':'<p>Pending teacher applications: <b>'+(teachers.data||[]).filter(row=>!row.verified&&!row.review_rejected).length+'</b></p><p>Approved teacher profiles: <b>'+(teachers.data||[]).filter(row=>row.verified).length+'</b></p><button class="primary-btn" type="button" data-admin-page="approvals">Review teacher applications →</button>';}
+async function loadAdminUsers(){const target=$('#adminUsersList');if(!target||!supabaseClient)return;target.textContent='Loading user records…';const {data,error}=await supabaseClient.from('profiles').select('id,full_name,email,role,created_at').order('created_at',{ascending:false}).limit(100);if(error){target.innerHTML='<p class="admin-muted">User records are unavailable under the current administrator permissions. No account changes were made.</p>';return;}target.innerHTML=(data||[]).map(row=>'<article class="admin-data-row"><div><b>'+escapeHtml(row.full_name||'Unnamed account')+'</b><p>'+escapeHtml(row.email||'Email not available')+' · '+escapeHtml(row.role||'Role pending')+'</p></div><small>'+escapeHtml(row.created_at?new Date(row.created_at).toLocaleDateString():'Date unavailable')+'</small></article>').join('')||'<p>No user records found.</p>';}
+async function loadAdminBookings(){const target=$('#adminBookingsList');if(!target||!supabaseClient)return;target.textContent='Loading booking records…';const {data,error}=await supabaseClient.from('bookings').select('id,student_id,teacher_id,subject,starts_at,duration_minutes,amount_paise,status').order('starts_at',{ascending:false}).limit(100);if(error){target.innerHTML='<p class="admin-muted">Booking records are unavailable under the current administrator permissions. Existing bookings have not been changed.</p>';return;}target.innerHTML=(data||[]).map(row=>'<article class="admin-data-row"><div><b>'+escapeHtml(row.subject||'Class booking')+'</b><p>'+escapeHtml(new Date(row.starts_at).toLocaleString())+' · '+Number(row.duration_minutes||0)+' min · '+escapeHtml(row.status||'Status unavailable')+'</p></div><strong>₹'+Math.round((Number(row.amount_paise)||0)/100).toLocaleString('en-IN')+'</strong></article>').join('')||'<p>No booking records found.</p>';}
+async function loadAdminTeachers(){const target=$('#adminTeachersList');if(!target||!supabaseClient)return;target.textContent='Loading teacher records…';const {data,error}=await supabaseClient.from('teacher_profiles').select('user_id,headline,subjects,verified,review_rejected').order('headline').limit(200);if(error){target.innerHTML='<p class="admin-muted">Teacher records could not be loaded. Check administrator permissions.</p>';return;}const ids=(data||[]).map(row=>row.user_id);const profiles=ids.length?await supabaseClient.from('profiles').select('id,full_name,email').in('id',ids):{data:[],error:null};const byId=new Map((profiles.data||[]).map(row=>[row.id,row]));target.innerHTML=(data||[]).map(row=>{const p=byId.get(row.user_id)||{};const state=row.verified?'Approved':row.review_rejected?'Rejected':'Pending';return '<article class="admin-data-row"><div><b>'+escapeHtml(p.full_name||'Teacher')+'</b><p>'+escapeHtml(row.headline||'Teaching profile')+' · '+escapeHtml((row.subjects||[]).join(', '))+'</p></div><span class="admin-status '+(row.verified?'approved':row.review_rejected?'rejected':'pending')+'">'+state+'</span></article>';}).join('')||'<p>No teacher profiles found.</p>';}
 async function loadAdminApplications() {
   const message = $('#adminMessage');
   const list = $('#adminApplicationList');
