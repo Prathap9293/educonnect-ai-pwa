@@ -258,7 +258,8 @@ function renderSignedInUser(user, profile) {
     $('#authOpenBtn').title = 'Sign in to your account';
     $('#signupShortcut').hidden = false;
     $('#accountDetails').hidden = true;
-    $('#teacherTopNav').textContent = 'Become a Teacher';\n    $('#teacherTopNav').dataset.page = 'profile';
+    $('#teacherTopNav').textContent = 'Become a Teacher';
+    $('#teacherTopNav').dataset.page = 'profile';
     $('#teacherHomeSection').hidden = true;
     $('#teacherHomeNavItem').hidden = true;
     $('#exploreSection').hidden = false;
@@ -284,7 +285,8 @@ function renderSignedInUser(user, profile) {
   $('#accountStatus').textContent = user.email_confirmed_at ? 'Email confirmed' : 'Email confirmation pending';
   $('#accountDetails').hidden = false;
   const isTeacher = role === 'teacher';
-  $('#teacherTopNav').textContent = isTeacher ? 'Teacher workspace' : 'Become a Teacher';\n  $('#teacherTopNav').dataset.page = isTeacher ? 'teacherHome' : 'profile';
+  $('#teacherTopNav').textContent = isTeacher ? 'Teacher workspace' : 'Become a Teacher';
+  $('#teacherTopNav').dataset.page = isTeacher ? 'teacherHome' : 'profile';
   $('#teacherHomeNavItem').hidden = !isTeacher;
   $('#exploreNavItem').hidden = isTeacher;
   $('#teacherHomeSection').hidden = !isTeacher;
