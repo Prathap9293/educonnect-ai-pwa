@@ -643,7 +643,7 @@ $('#authResetBtn')?.addEventListener('click', async () => {
   authMessage.textContent = 'Sending a secure password-reset link…';
   try {
     const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-      redirectTo: window.location.origin
+      redirectTo: 'https://acharyavana-ai.vercel.app/'
     });
     if (error) throw error;
     authMessage.textContent = 'If an account exists for this email, a password-reset link has been sent. Check your inbox and spam folder.';
@@ -673,7 +673,7 @@ authForm.addEventListener('submit', async event => {
         password,
         options: {
           data: { full_name: fullName, role },
-          emailRedirectTo: window.location.origin
+          emailRedirectTo: 'https://acharyavana-ai.vercel.app/'
         }
       });
       if (error) throw error;
