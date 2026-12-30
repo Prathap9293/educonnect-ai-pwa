@@ -258,7 +258,7 @@ function renderSignedInUser(user, profile) {
     $('#authOpenBtn').title = 'Sign in to your account';
     $('#signupShortcut').hidden = false;
     $('#accountDetails').hidden = true;
-    $('#teacherTopNav').textContent = 'Become a Teacher';
+    $('#teacherTopNav').textContent = 'Become a Teacher';\n    $('#teacherTopNav').dataset.page = 'profile';
     $('#teacherHomeSection').hidden = true;
     $('#teacherHomeNavItem').hidden = true;
     $('#exploreSection').hidden = false;
@@ -284,7 +284,7 @@ function renderSignedInUser(user, profile) {
   $('#accountStatus').textContent = user.email_confirmed_at ? 'Email confirmed' : 'Email confirmation pending';
   $('#accountDetails').hidden = false;
   const isTeacher = role === 'teacher';
-  $('#teacherTopNav').textContent = isTeacher ? 'Teacher workspace' : 'Become a Teacher';
+  $('#teacherTopNav').textContent = isTeacher ? 'Teacher workspace' : 'Become a Teacher';\n  $('#teacherTopNav').dataset.page = isTeacher ? 'teacherHome' : 'profile';
   $('#teacherHomeNavItem').hidden = !isTeacher;
   $('#exploreNavItem').hidden = isTeacher;
   $('#teacherHomeSection').hidden = !isTeacher;
@@ -454,10 +454,16 @@ async function loadTeacherAvailability(userId) {
 
 
 document.querySelectorAll('[data-teacher-action]').forEach(button => button.addEventListener('click', () => {
-  const targets = {schedule:'#teacherAvailabilityPanel',bookings:'#teacherBookingsPanel',students:'#teacherStudentsPanel',earnings:'#teacherEarningsPanel',profile:'#teacherPanel',reviews:'#teacherReviewsPanel'};
-  const target = $(targets[button.dataset.teacherAction]);
-  if (!target) return;
-  target.scrollIntoView({behavior:'smooth',block:'start'});
+  const action = button.dataset.teacherAction;
+  const targets = {bookings:'#teacherBookingsPanel',students:'#teacherStudentsPanel',earnings:'#teacherEarningsPanel',reviews:'#teacherReviewsPanel'};
+  if (action === 'schedule' || action === 'profile') {
+    navigate('profile');
+    const target = $(action === 'schedule' ? '#teacherAvailabilityPanel' : '#teacherPanel');
+    setTimeout(() => target?.scrollIntoView({behavior:'smooth',block:'start'}), 80);
+    return;
+  }
+  const target = $(targets[action]);
+  target?.scrollIntoView({behavior:'smooth',block:'start'});
 }));
 \n$('#availabilityDate')?.setAttribute('min', new Date().toISOString().slice(0,10));
 $('#availabilityForm')?.addEventListener('submit', async event => {
