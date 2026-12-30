@@ -304,6 +304,7 @@ function renderSignedInUser(user, profile) {
   $('.hero').hidden = isTeacher; $('.stats').hidden = isTeacher; $('.feature-strip').hidden = isTeacher;
   $('#exploreSection').hidden = isTeacher;
   if (isTeacher) navigate('teacherHome');
+  if (isAdmin) navigate('admin');
   $('#bookingsNavItem').hidden = isTeacher;
   $('#aiNavItem').hidden = isTeacher;
   if (isTeacher) {
