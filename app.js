@@ -334,9 +334,16 @@ async function refreshAuthState() {
     .from('profiles').select('full_name, role').eq('id', user.id).maybeSingle();
   if (profileError) console.warn('Profile lookup:', profileError.message);
   renderSignedInUser(user, profile);
+  const resolvedRole = String(profile?.role || user.app_metadata?.role || user.user_metadata?.role || '').trim().toLowerCase();
   await loadTeacherProfile(user, profile);
-  if ((profile?.role || user.user_metadata?.role || '').toLowerCase() === 'teacher') await loadTeacherDashboard(user);
-  if (profile?.role === 'admin') { await loadAdminOverview(); await loadAdminApplications(); }
+  if (resolvedRole === 'teacher') await loadTeacherDashboard(user);
+  if (resolvedRole === 'admin') {
+    $('#adminNavItem').hidden = false;
+    $('#adminWorkspace').hidden = false;
+    navigate('admin');
+    await loadAdminOverview();
+    await loadAdminApplications();
+  }
 }
 
 
