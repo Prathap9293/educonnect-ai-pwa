@@ -736,23 +736,41 @@ async function signOutCurrentDevice() {
 $('#signOutBtn').addEventListener('click', signOutCurrentDevice);
 $('#headerSignOutBtn').addEventListener('click', signOutCurrentDevice);
 
+$('#recoveryForm')?.addEventListener('submit', async event => {
+  event.preventDefault();
+  const password = $('#recoveryPassword').value;
+  const confirm = $('#recoveryConfirmPassword').value;
+  const message = $('#recoveryMessage');
+  const submit = $('#recoverySubmitBtn');
+  if (password.length < 8) { message.textContent = 'Use at least 8 characters.'; return; }
+  if (password !== confirm) { message.textContent = 'The passwords do not match.'; return; }
+  submit.disabled = true;
+  message.textContent = 'Updating your password…';
+  try {
+    const { error } = await supabaseClient.auth.updateUser({ password });
+    if (error) throw error;
+    $('#recoveryDialog').close();
+    $('#authPassword').value = '';
+    authMessage.textContent = 'Password updated. Sign in using your new password.';
+    showToast('Password updated successfully.');
+    openAuth();
+  } catch (error) {
+    message.textContent = error.message || 'Password could not be updated. Reopen the latest reset email link and try again.';
+  } finally {
+    submit.disabled = false;
+  }
+});
+$('#recoveryCloseBtn')?.addEventListener('click', () => $('#recoveryDialog').close());
+
 if (supabaseClient) {
   supabaseClient.auth.onAuthStateChange((event, _session) => {
     // Defer profile lookup to avoid doing additional Supabase work inside the auth callback.
     if (event === 'PASSWORD_RECOVERY') {
-      setTimeout(async () => {
-        const nextPassword = window.prompt('Enter a new password (at least 8 characters):');
-        if (nextPassword === null) {
-          showToast('Password update cancelled. Request another reset link when ready.');
-          return;
-        }
-        if (nextPassword.length < 8) {
-          showToast('Use at least 8 characters. Request another reset link to try again.');
-          return;
-        }
-        const { error } = await supabaseClient.auth.updateUser({ password: nextPassword });
-        if (error) showToast(error.message || 'Password could not be updated.');
-        else showToast('Password updated. You can now sign in.');
+      setTimeout(() => {
+        $('#recoveryMessage').textContent = 'Choose a new password for your account.';
+        $('#recoveryPassword').value = '';
+        $('#recoveryConfirmPassword').value = '';
+        $('#recoveryDialog').showModal();
       }, 0);
       return;
     }
