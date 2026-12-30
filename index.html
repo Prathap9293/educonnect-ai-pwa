@@ -238,6 +238,21 @@
     </form>
   </dialog>
 
+  <dialog id="recoveryDialog" class="booking-dialog auth-dialog">
+    <form id="recoveryForm">
+      <div class="dialog-head">
+        <div><span class="eyebrow dark">ACHARYAVANA AI</span><h2>Set a new password</h2></div>
+        <button class="close-btn" id="recoveryCloseBtn" type="button" aria-label="Close">×</button>
+      </div>
+      <label class="field-label" for="recoveryPassword">New password</label>
+      <input class="form-control" id="recoveryPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters">
+      <label class="field-label" for="recoveryConfirmPassword">Confirm new password</label>
+      <input class="form-control" id="recoveryConfirmPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Enter the same password again">
+      <button class="primary-btn full" id="recoverySubmitBtn" type="submit">Update password</button>
+      <p class="fine-print" id="recoveryMessage" aria-live="polite">Choose a new password for your account.</p>
+    </form>
+  </dialog>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
