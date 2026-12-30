@@ -128,14 +128,13 @@ async function renderBookings() {
   list.innerHTML=rows.map(v=>{const dt=new Date(v.starts_at);return `<div class="booking-row"><div class="avatar">${escapeHtml((names.get(v.teacher_id)||"T").slice(0,1))}</div><div class="booking-info"><strong>${escapeHtml(v.subject)}</strong><p>${escapeHtml(names.get(v.teacher_id)||"Teacher")} · ${escapeHtml(dt.toLocaleString())} · ${v.duration_minutes} min</p><b>₹${Math.round(v.amount_paise/100).toLocaleString("en-IN")}</b></div><span class="status">${escapeHtml(v.status)}</span></div>`;}).join("");
 }
 function navigate(page) {
-  const pages = {explore:"#exploreSection",bookings:"#bookingsSection",ai:"#aiSection"};
-  Object.entries(pages).forEach(([key, selector]) => {
-    $(selector).hidden = key !== page;
-  });
+  const pages = {explore:"#exploreSection",bookings:"#bookingsSection",ai:"#aiSection",teacherHome:"#teacherHomeSection"};
+  Object.entries(pages).forEach(([key, selector]) => { $(selector).hidden = key !== page; });
   $("#profileSection").hidden = !["profile","admin"].includes(page);
   document.querySelectorAll(".nav-item").forEach(item => item.classList.toggle("active", item.dataset.page === page));
   window.scrollTo({top:0,behavior:"smooth"});
   if (page === "bookings") renderBookings();
+  if (page === "teacherHome") loadTeacherDashboard();
   if (page === "admin") loadAdminApplications();
 }
 
@@ -260,6 +259,11 @@ function renderSignedInUser(user, profile) {
     $('#signupShortcut').hidden = false;
     $('#accountDetails').hidden = true;
     $('#teacherTopNav').textContent = 'Become a Teacher';
+    $('#teacherHomeSection').hidden = true;
+    $('#teacherHomeNavItem').hidden = true;
+    $('#exploreSection').hidden = false;
+    $('.hero').hidden = false; $('.stats').hidden = false; $('.feature-strip').hidden = false;
+    $('#exploreNavItem').hidden = false;
     $('#bookingsNavItem').hidden = false;
     $('#aiNavItem').hidden = false;
     $('#heroTitle').innerHTML = 'Your Personal<br>Learning Partner<br><em>— Powered by AI</em>';
@@ -281,6 +285,12 @@ function renderSignedInUser(user, profile) {
   $('#accountDetails').hidden = false;
   const isTeacher = role === 'teacher';
   $('#teacherTopNav').textContent = isTeacher ? 'Teacher workspace' : 'Become a Teacher';
+  $('#teacherHomeNavItem').hidden = !isTeacher;
+  $('#exploreNavItem').hidden = isTeacher;
+  $('#teacherHomeSection').hidden = !isTeacher;
+  $('.hero').hidden = isTeacher; $('.stats').hidden = isTeacher; $('.feature-strip').hidden = isTeacher;
+  $('#exploreSection').hidden = isTeacher;
+  if (isTeacher) navigate('teacherHome');
   $('#bookingsNavItem').hidden = isTeacher;
   $('#aiNavItem').hidden = isTeacher;
   if (isTeacher) {
@@ -313,6 +323,7 @@ async function refreshAuthState() {
   if (profileError) console.warn('Profile lookup:', profileError.message);
   renderSignedInUser(user, profile);
   await loadTeacherProfile(user, profile);
+  if ((profile?.role || user.user_metadata?.role || '').toLowerCase() === 'teacher') await loadTeacherDashboard(user);
   if (profile?.role === 'admin') await loadAdminApplications();
 }
 
@@ -441,7 +452,14 @@ async function loadTeacherAvailability(userId) {
   }));
 }
 
-$('#availabilityDate')?.setAttribute('min', new Date().toISOString().slice(0,10));
+
+document.querySelectorAll('[data-teacher-action]').forEach(button => button.addEventListener('click', () => {
+  const targets = {schedule:'#teacherAvailabilityPanel',bookings:'#teacherBookingsPanel',students:'#teacherStudentsPanel',earnings:'#teacherEarningsPanel',profile:'#teacherPanel',reviews:'#teacherReviewsPanel'};
+  const target = $(targets[button.dataset.teacherAction]);
+  if (!target) return;
+  target.scrollIntoView({behavior:'smooth',block:'start'});
+}));
+\n$('#availabilityDate')?.setAttribute('min', new Date().toISOString().slice(0,10));
 $('#availabilityForm')?.addEventListener('submit', async event => {
   event.preventDefault();
   const message = $('#availabilityMessage');
@@ -467,7 +485,50 @@ $('#availabilityForm')?.addEventListener('submit', async event => {
   showToast('Your availability is now visible to students.');
 });
 
-async function loadTeacherProfile(user, profile) {
+
+async function loadTeacherDashboard(signedInUser) {
+  const user = signedInUser || (await supabaseClient.auth.getUser()).data.user;
+  if (!user || !supabaseClient) return;
+  $('#teacherWelcomeName').textContent = $('#profileName').textContent || 'Teacher';
+  const { data: teacherProfile, error: teacherError } = await supabaseClient.from('teacher_profiles')
+    .select('verified, review_rejected').eq('user_id', user.id).maybeSingle();
+  const approval = $('#teacherHomeApproval');
+  if (teacherError) approval.textContent = 'Approval status unavailable';
+  else if (!teacherProfile) approval.textContent = 'Complete your teacher profile to submit for review';
+  else if (teacherProfile.verified) approval.textContent = 'Approved teacher · You can receive bookings';
+  else if (teacherProfile.review_rejected) approval.textContent = 'Changes requested · Please review your profile';
+  else approval.textContent = 'Pending administrator approval';
+  const { data: rows, error } = await supabaseClient.from('bookings')
+    .select('id, student_id, subject, starts_at, duration_minutes, amount_paise, status')
+    .eq('teacher_id', user.id).order('starts_at', { ascending: false }).limit(100);
+  if (error) {
+    $('#teacherBookingList').innerHTML = '<div class="empty-state">Bookings could not be loaded. Your account permissions may need an update.</div>';
+    $('#teacherStudentsList').innerHTML = '<div class="empty-state">Student information is currently unavailable.</div>';
+    console.warn('Teacher dashboard bookings:', error.message);
+    return;
+  }
+  const bookings = rows || [];
+  const now = Date.now();
+  const upcoming = bookings.filter(row => new Date(row.starts_at).getTime() >= now && !['cancelled','rejected'].includes(String(row.status).toLowerCase()));
+  const completed = bookings.filter(row => String(row.status).toLowerCase() === 'completed');
+  const studentIds = [...new Set(bookings.map(row => row.student_id).filter(Boolean))];
+  const { data: students } = studentIds.length
+    ? await supabaseClient.from('profiles').select('id, full_name').in('id', studentIds)
+    : { data: [], error: null };
+  const studentNames = new Map((students || []).map(row => [row.id, row.full_name || 'Student']));
+  $('#teacherUpcomingCount').textContent = upcoming.length;
+  $('#teacherStudentCount').textContent = studentIds.length;
+  $('#teacherCompletedCount').textContent = completed.length;
+  const bookedValue = bookings.filter(row => !['cancelled','rejected'].includes(String(row.status).toLowerCase())).reduce((sum,row) => sum + (Number(row.amount_paise)||0),0);
+  $('#teacherEarningsValue').textContent = '₹' + Math.round(bookedValue/100).toLocaleString('en-IN');
+  $('#teacherEarningsNote').textContent = 'Total value of non-cancelled bookings: ₹' + Math.round(bookedValue/100).toLocaleString('en-IN') + '. This is not a payout balance; payment and settlement tracking will be added with the payments workflow.';
+  $('#teacherBookingList').innerHTML = bookings.slice(0,8).map(row => {
+    const date = new Date(row.starts_at);
+    return '<article class="teacher-data-row"><div><strong>'+escapeHtml(row.subject)+'</strong><p>'+escapeHtml(studentNames.get(row.student_id)||'Student')+' · '+escapeHtml(date.toLocaleString())+' · '+Number(row.duration_minutes||0)+' min</p></div><span class="status">'+escapeHtml(row.status||'Pending')+'</span></article>';
+  }).join('') || '<div class="empty-state">No student bookings yet. Keep your availability up to date to receive requests.</div>';
+  $('#teacherStudentsList').innerHTML = (students||[]).map(row => '<article class="teacher-data-row"><div><strong>'+escapeHtml(row.full_name||'Student')+'</strong><p>Booked classes: '+bookings.filter(b=>b.student_id===row.id).length+'</p></div></article>').join('') || '<div class="empty-state">Your student list will appear when students book your classes.</div>';
+}
+\nasync function loadTeacherProfile(user, profile) {
   const panel = $('#teacherPanel');
   if (!panel) return;
   const isTeacher = profile?.role === 'teacher';
