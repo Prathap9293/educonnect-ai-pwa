@@ -57,6 +57,23 @@
           <div><b>▦</b><span>Flexible<br>Scheduling</span></div><div><b>♢</b><span>Secure &<br>Trusted</span></div>
         </div>
       </section>
+      <section class="content-section teacher-home" id="teacherHomeSection" hidden>
+        <div class="teacher-welcome"><span class="eyebrow dark">TEACHER WORKSPACE</span><h2>Welcome back, <span id="teacherWelcomeName">Teacher</span></h2><p>Manage your classes, availability and teaching profile from one place.</p><span class="status" id="teacherHomeApproval">Checking approval status…</span></div>
+        <div class="teacher-metrics"><article><span>Upcoming classes</span><strong id="teacherUpcomingCount">—</strong></article><article><span>Total students</span><strong id="teacherStudentCount">—</strong></article><article><span>Completed classes</span><strong id="teacherCompletedCount">—</strong></article><article><span>Booked class value</span><strong id="teacherEarningsValue">—</strong></article></div>
+        <h3 class="subheading">Your teaching tools</h3>
+        <div class="teacher-tools">
+          <button type="button" data-teacher-action="schedule"><span>▦</span><b>My Schedule</b><small>Manage available time slots</small></button>
+          <button type="button" data-teacher-action="bookings"><span>▣</span><b>My Bookings</b><small>View student class requests</small></button>
+          <button type="button" data-teacher-action="students"><span>♙</span><b>My Students</b><small>See students who booked you</small></button>
+          <button type="button" data-teacher-action="earnings"><span>₹</span><b>My Earnings</b><small>View booking value summary</small></button>
+          <button type="button" data-teacher-action="profile"><span>✎</span><b>My Profile</b><small>Update teaching information</small></button>
+          <button type="button" data-teacher-action="reviews"><span>☆</span><b>Reviews</b><small>Student feedback</small></button>
+        </div>
+        <section class="teacher-dashboard-panel" id="teacherBookingsPanel"><h3>Recent bookings</h3><div id="teacherBookingList" class="teacher-data-list"><p class="fine-print">Loading bookings…</p></div></section>
+        <section class="teacher-dashboard-panel" id="teacherStudentsPanel"><h3>My students</h3><div id="teacherStudentsList" class="teacher-data-list"><p class="fine-print">Loading students…</p></div></section>
+        <section class="teacher-dashboard-panel" id="teacherEarningsPanel"><h3>Earnings overview</h3><p id="teacherEarningsNote" class="fine-print">Booked class value is an estimate, not confirmed payouts.</p></section>
+        <section class="teacher-dashboard-panel" id="teacherReviewsPanel"><h3>Reviews and ratings</h3><div class="empty-state">Student reviews will appear here when the feedback feature is enabled.</div></section>
+      </section>
       <section class="stats" aria-label="Platform highlights">
         <div class="stat"><span class="stat-icon blue">♙</span><strong id="bookingCount">0</strong><small>My bookings</small></div>
         <div class="stat"><span class="stat-icon green">✧</span><strong>AI Tutor</strong><small>Instant study support</small></div>
@@ -173,10 +190,10 @@
     </main>
 
     <nav class="bottom-nav" aria-label="Main navigation">
-      <button class="nav-item active" data-page="explore"><span>⌂</span><small>Explore</small></button>
+      <button class="nav-item active" id="exploreNavItem" data-page="explore"><span>⌂</span><small>Explore</small></button>
       <button class="nav-item" id="bookingsNavItem" data-page="bookings"><span>▣</span><small>Bookings</small></button>
       <button class="nav-item" id="aiNavItem" data-page="ai"><span>✧</span><small>AI Tutor</small></button>
-      <button class="nav-item" data-page="profile"><span>♙</span><small>Profile</small></button>
+      <button class="nav-item" id="teacherHomeNavItem" data-page="teacherHome" hidden><span>▦</span><small>Dashboard</small></button>\n      <button class="nav-item" data-page="profile"><span>♙</span><small>Profile</small></button>
       <button class="nav-item" data-page="admin" id="adminNavItem" hidden><span>▤</span><small>Admin</small></button>
     </nav>
   </div>
