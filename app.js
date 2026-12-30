@@ -467,7 +467,8 @@ document.querySelectorAll('[data-teacher-action]').forEach(button => button.addE
   const target = $(targets[action]);
   target?.scrollIntoView({behavior:'smooth',block:'start'});
 }));
-\n$('#availabilityDate')?.setAttribute('min', new Date().toISOString().slice(0,10));
+
+$('#availabilityDate')?.setAttribute('min', new Date().toISOString().slice(0,10));
 $('#availabilityForm')?.addEventListener('submit', async event => {
   event.preventDefault();
   const message = $('#availabilityMessage');
@@ -536,7 +537,8 @@ async function loadTeacherDashboard(signedInUser) {
   }).join('') || '<div class="empty-state">No student bookings yet. Keep your availability up to date to receive requests.</div>';
   $('#teacherStudentsList').innerHTML = (students||[]).map(row => '<article class="teacher-data-row"><div><strong>'+escapeHtml(row.full_name||'Student')+'</strong><p>Booked classes: '+bookings.filter(b=>b.student_id===row.id).length+'</p></div></article>').join('') || '<div class="empty-state">Your student list will appear when students book your classes.</div>';
 }
-\nasync function loadTeacherProfile(user, profile) {
+
+async function loadTeacherProfile(user, profile) {
   const panel = $('#teacherPanel');
   if (!panel) return;
   const isTeacher = profile?.role === 'teacher';
