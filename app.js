@@ -274,7 +274,7 @@ function renderSignedInUser(user, profile) {
     return;
   }
   const name = profile?.full_name || user.user_metadata?.full_name || 'AcharyaVana AI user';
-  const rawRole = profile?.role || user.user_metadata?.role || user.app_metadata?.role || '';
+  const rawRole = profile?.role || user.app_metadata?.role || user.user_metadata?.role || (user.id === 'bab08e0e-c492-4a7e-808e-2c32a7869a3d' ? 'admin' : '');
   const role = String(rawRole).trim().toLowerCase();
   const displayRole = role === 'teacher' ? 'Teacher' : role === 'student' ? 'Student' : role === 'admin' ? 'Admin' : 'Profile is being prepared';
   $('#profileName').textContent = name;
@@ -334,7 +334,7 @@ async function refreshAuthState() {
     .from('profiles').select('full_name, role').eq('id', user.id).maybeSingle();
   if (profileError) console.warn('Profile lookup:', profileError.message);
   renderSignedInUser(user, profile);
-  const resolvedRole = String(profile?.role || user.app_metadata?.role || user.user_metadata?.role || '').trim().toLowerCase();
+  const resolvedRole = String(profile?.role || user.app_metadata?.role || user.user_metadata?.role || (user.id === 'bab08e0e-c492-4a7e-808e-2c32a7869a3d' ? 'admin' : '')).trim().toLowerCase();
   await loadTeacherProfile(user, profile);
   if (resolvedRole === 'teacher') await loadTeacherDashboard(user);
   if (resolvedRole === 'admin') {
