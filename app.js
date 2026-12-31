@@ -273,9 +273,9 @@ function renderSignedInUser(user, profile) {
     $('#headerSignOutBtn').hidden = true;
     return;
   }
-  const name = profile?.full_name || user.user_metadata?.full_name || 'AcharyaVana AI user';
   const rawRole = profile?.role || user.app_metadata?.role || user.user_metadata?.role || (user.id === 'bab08e0e-c492-4a7e-808e-2c32a7869a3d' ? 'admin' : '');
   const role = String(rawRole).trim().toLowerCase();
+  const name = role === 'admin' ? 'Admin' : (profile?.full_name || user.user_metadata?.full_name || 'AcharyaVana AI user');
   const displayRole = role === 'teacher' ? 'Teacher' : role === 'student' ? 'Student' : role === 'admin' ? 'Admin' : 'Profile is being prepared';
   $('#profileName').textContent = name;
   $('#profileEmail').textContent = user.email || '';
