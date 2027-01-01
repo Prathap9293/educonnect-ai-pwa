@@ -229,6 +229,13 @@ function setAuthMode(mode) {
   $('#authNameWrap').hidden = !signup;
   $('#authRoleWrap').hidden = !signup;
   $('#authName').required = signup;
+  const teacherFields = $('#signupTeacherFields');
+  const isTeacherSignup = signup && $('#authRole').value === 'Teacher';
+  teacherFields.hidden = !isTeacherSignup;
+  ['signupTeacherHeadline','signupTeacherSubjects','signupTeacherQualifications','signupTeacherExperience','signupTeacherRate'].forEach(id => {
+    const field = document.getElementById(id);
+    field.required = isTeacherSignup;
+  });
   $('#authPassword').autocomplete = signup ? 'new-password' : 'current-password';
   authSubmitBtn.textContent = signup ? 'Create account' : 'Sign in';
   authModeBtn.textContent = signup ? 'Already have an account? Sign in' : 'Create a new account';
@@ -594,14 +601,35 @@ async function loadTeacherDashboard(signedInUser) {
 async function loadTeacherProfile(user, profile) {
   const panel = $('#teacherPanel');
   if (!panel) return;
-  const isTeacher = profile?.role === 'teacher';
+  const role = String(profile?.role || user?.app_metadata?.role || user?.user_metadata?.role || '').trim().toLowerCase();
+  const isTeacher = role === 'teacher';
   panel.hidden = !isTeacher;
   if (!isTeacher || !supabaseClient) return;
-  const { data, error } = await supabaseClient
+  const { data: savedProfile, error } = await supabaseClient
     .from('teacher_profiles')
     .select('headline, qualifications, subjects, experience_years, hourly_rate_paise, verified, bio')
     .eq('user_id', user.id)
     .maybeSingle();
+  let data = savedProfile;
+  if (!error && !data) {
+    const draft = user.user_metadata?.teacher_profile;
+    if (draft && draft.headline && draft.qualifications && Array.isArray(draft.subjects) && draft.subjects.length) {
+      const payload = {
+        user_id: user.id, headline: draft.headline, subjects: draft.subjects,
+        qualifications: draft.qualifications, experience_years: Number(draft.experience_years) || 0,
+        hourly_rate_paise: Math.max(0, Number(draft.hourly_rate_rupees) || 0) * 100,
+        bio: draft.bio || '', verified: false
+      };
+      const { data: created, error: createError } = await supabaseClient
+        .from('teacher_profiles').insert(payload)
+        .select('headline, qualifications, subjects, experience_years, hourly_rate_paise, verified, bio')
+        .single();
+      if (createError) {
+        $('#teacherProfileMessage').textContent = 'Your account is ready, but the teaching details could not be saved yet: ' + createError.message;
+        console.warn('Initial teacher profile creation:', createError.message);
+      } else data = created;
+    }
+  }
   if (error) {
     $('#teacherProfileMessage').textContent = 'Teacher profile setup needs the database access update. Please contact the project administrator.';
     console.warn('Teacher profile lookup:', error.message);
@@ -688,6 +716,9 @@ $('#authOpenBtn').addEventListener('click', async () => {
 });
 $('#authCloseBtn').addEventListener('click', () => authDialog.close());
 authModeBtn.addEventListener('click', () => setAuthMode(authMode === 'signin' ? 'signup' : 'signin'));
+$('#authRole')?.addEventListener('change', () => {
+  if (authMode === 'signup') setAuthMode('signup');
+});
 
 $('#authResetBtn')?.addEventListener('click', async () => {
   if (!supabaseClient) return;
@@ -727,11 +758,22 @@ authForm.addEventListener('submit', async event => {
     if (authMode === 'signup') {
       const fullName = $('#authName').value.trim();
       const role = $('#authRole').value === 'Teacher' ? 'Teacher' : 'Student';
+      const teacherProfile = role === 'Teacher' ? {
+        headline: $('#signupTeacherHeadline').value.trim(),
+        subjects: $('#signupTeacherSubjects').value.split(',').map(value => value.trim()).filter(Boolean).slice(0, 20),
+        qualifications: $('#signupTeacherQualifications').value.trim(),
+        experience_years: Number($('#signupTeacherExperience').value) || 0,
+        hourly_rate_rupees: Number($('#signupTeacherRate').value) || 0,
+        bio: $('#signupTeacherBio').value.trim()
+      } : null;
+      if (role === 'Teacher' && (!teacherProfile.headline || !teacherProfile.subjects.length || !teacherProfile.qualifications)) {
+        throw new Error('Please complete the teaching headline, subjects and qualifications.');
+      }
       const { data, error } = await supabaseClient.auth.signUp({
         email,
         password,
         options: {
-          data: { full_name: fullName, role },
+          data: { full_name: fullName, role, ...(teacherProfile ? { teacher_profile: teacherProfile } : {}) },
           emailRedirectTo: 'https://acharyavana-ai.vercel.app/'
         }
       });
