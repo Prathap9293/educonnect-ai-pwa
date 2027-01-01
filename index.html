@@ -57,6 +57,22 @@
           <div><b>▦</b><span>Flexible<br>Scheduling</span></div><div><b>♢</b><span>Secure &<br>Trusted</span></div>
         </div>
       </section>
+      <section class="content-section student-dashboard" id="studentDashboardSection" hidden>
+        <div class="teacher-welcome"><span class="eyebrow dark">STUDENT WORKSPACE</span><h2>Welcome back, <span id="studentWelcomeName">Student</span></h2><p>Your classes, teacher requests and learning activity in one place.</p></div>
+        <div class="teacher-metrics">
+          <article><span>Total bookings</span><strong id="studentBookingTotal">0</strong></article>
+          <article><span>Awaiting teacher</span><strong id="studentPendingTotal">0</strong></article>
+          <article><span>Approved classes</span><strong id="studentAcceptedTotal">0</strong></article>
+          <article><span>Completed classes</span><strong id="studentCompletedTotal">0</strong></article>
+        </div>
+        <div class="student-dashboard-actions">
+          <button class="primary-btn" type="button" data-page="explore">Find a teacher</button>
+          <button class="secondary-btn" type="button" data-page="bookings">View all bookings</button>
+        </div>
+        <section class="teacher-dashboard-panel"><h3>Booking updates</h3><p class="fine-print">Teacher decisions will appear here when you open or refresh your dashboard.</p><div id="studentBookingUpdates" class="teacher-data-list"><p class="fine-print">Loading your booking updates…</p></div></section>
+        <section class="teacher-dashboard-panel"><h3>Upcoming approved classes</h3><div id="studentUpcomingClasses" class="teacher-data-list"><p class="fine-print">Loading approved classes…</p></div></section>
+      </section>
+
       <section class="content-section teacher-home" id="teacherHomeSection" hidden>
         <div class="teacher-welcome"><span class="eyebrow dark">TEACHER WORKSPACE</span><h2>Welcome back, <span id="teacherWelcomeName">Teacher</span></h2><p>Manage your classes, availability and teaching profile from one place.</p><span class="status" id="teacherHomeApproval">Checking approval status…</span></div>
         <div class="teacher-metrics"><article><span>Upcoming classes</span><strong id="teacherUpcomingCount">—</strong></article><article><span>Total students</span><strong id="teacherStudentCount">—</strong></article><article><span>Completed classes</span><strong id="teacherCompletedCount">—</strong></article><article><span>Booked class value</span><strong id="teacherEarningsValue">—</strong></article></div>
@@ -192,6 +208,7 @@
       <button class="nav-item active" id="exploreNavItem" data-page="explore"><span>⌂</span><small>Explore</small></button>
       <button class="nav-item" id="bookingsNavItem" data-page="bookings"><span>▣</span><small>Bookings</small></button>
       <button class="nav-item" id="aiNavItem" data-page="ai"><span>✧</span><small>AI Tutor</small></button>
+      <button class="nav-item" id="studentDashboardNavItem" data-page="studentDashboard" hidden><span>⌂</span><small>Dashboard</small></button>
       <button class="nav-item" id="teacherHomeNavItem" data-page="teacherHome" hidden><span>▦</span><small>Dashboard</small></button>\n      <button class="nav-item" data-page="profile"><span>♙</span><small>Profile</small></button>
       <button class="nav-item" data-page="admin" id="adminNavItem" hidden><span>▤</span><small>Admin</small></button>
     </nav>
