@@ -148,3 +148,11 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #e6ad
 
 /* Admin live-count summary cards */
 .admin-mini-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:9px;margin:14px 0}.admin-mini-stat{display:grid;gap:5px;padding:13px;border:1px solid #e2e9f2;border-radius:12px;background:#f8faff}.admin-mini-stat b{font-size:21px;color:#142c50}.admin-mini-stat span{font-size:10px;color:#718096}.admin-data-row[hidden]{display:none!important}
+
+
+/* Student workspace additions */
+.student-dashboard-actions{display:flex;gap:12px;flex-wrap:wrap;margin:22px 0}
+.student-dashboard-actions button{min-width:160px}
+.booking-status-note{margin-top:8px;color:#52647b;font-size:.92rem}
+.status-approved{background:#e7f5ed;color:#17643b;border-color:#b9e2c9}
+@media(max-width:640px){.student-dashboard-actions{display:grid;grid-template-columns:1fr}.student-dashboard-actions button{width:100%}}
