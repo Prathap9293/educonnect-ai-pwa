@@ -572,7 +572,7 @@ async function loadTeacherDashboard(signedInUser) {
   else if (teacherProfile.review_rejected) approval.textContent = 'Changes requested · Please review your profile';
   else approval.textContent = 'Pending administrator approval';
   const { data: rows, error } = await supabaseClient.from('bookings')
-    .select('id, student_id, subject, starts_at, duration_minutes, amount_paise, status')
+    .select('id, student_id, availability_id, subject, starts_at, duration_minutes, amount_paise, status')
     .eq('teacher_id', user.id).order('starts_at', { ascending: false }).limit(100);
   if (error) {
     $('#teacherBookingList').innerHTML = '<div class="empty-state">Bookings could not be loaded. Your account permissions may need an update.</div>';
@@ -595,10 +595,29 @@ async function loadTeacherDashboard(signedInUser) {
   const bookedValue = bookings.filter(row => !['cancelled','rejected'].includes(String(row.status).toLowerCase())).reduce((sum,row) => sum + (Number(row.amount_paise)||0),0);
   $('#teacherEarningsValue').textContent = '₹' + Math.round(bookedValue/100).toLocaleString('en-IN');
   $('#teacherEarningsNote').textContent = 'Total value of non-cancelled bookings: ₹' + Math.round(bookedValue/100).toLocaleString('en-IN') + '. This is not a payout balance; payment and settlement tracking will be added with the payments workflow.';
-  $('#teacherBookingList').innerHTML = bookings.slice(0,8).map(row => {
+  $('#teacherBookingList').innerHTML = bookings.slice(0,20).map(row => {
     const date = new Date(row.starts_at);
-    return '<article class="teacher-data-row"><div><strong>'+escapeHtml(row.subject)+'</strong><p>'+escapeHtml(studentNames.get(row.student_id)||'Student')+' · '+escapeHtml(date.toLocaleString())+' · '+Number(row.duration_minutes||0)+' min</p></div><span class="status">'+escapeHtml(row.status||'Pending')+'</span></article>';
+    const pending = String(row.status).toLowerCase() === 'pending';
+    return '<article class="teacher-data-row"><div><strong>'+escapeHtml(row.subject)+'</strong><p>'+escapeHtml(studentNames.get(row.student_id)||'Student')+' · '+escapeHtml(date.toLocaleString())+' · '+Number(row.duration_minutes||0)+' min</p></div><span class="status">'+escapeHtml(row.status||'Pending')+'</span>'+(pending ? '<div class="teacher-booking-actions"><button type="button" class="primary-btn teacher-booking-respond" data-booking-id="'+escapeHtml(row.id)+'" data-decision="accepted">Approve</button><button type="button" class="secondary-btn teacher-booking-respond" data-booking-id="'+escapeHtml(row.id)+'" data-decision="cancelled">Cancel request</button></div>' : '')+'</article>';
   }).join('') || '<div class="empty-state">No student bookings yet. Keep your availability up to date to receive requests.</div>';
+  $('#teacherBookingList').querySelectorAll('.teacher-booking-respond').forEach(button => button.addEventListener('click', async () => {
+    const decision = button.dataset.decision;
+    const bookingId = button.dataset.bookingId;
+    const buttons = $('#teacherBookingList').querySelectorAll('[data-booking-id="'+bookingId+'"]');
+    buttons.forEach(item => item.disabled = true);
+    try {
+      const { error: responseError } = await supabaseClient.rpc('teacher_respond_to_booking', {
+        p_booking_id: bookingId, p_decision: decision
+      });
+      if (responseError) throw responseError;
+      showToast(decision === 'accepted' ? 'Class request approved.' : 'Class request cancelled.');
+      await loadTeacherDashboard(user);
+      await loadTeacherAvailability(user.id);
+    } catch (error) {
+      showToast(error.message || 'Could not update this class request.');
+      buttons.forEach(item => item.disabled = false);
+    }
+  }));
   $('#teacherStudentsList').innerHTML = (students||[]).map(row => '<article class="teacher-data-row"><div><strong>'+escapeHtml(row.full_name||'Student')+'</strong><p>Booked classes: '+bookings.filter(b=>b.student_id===row.id).length+'</p></div></article>').join('') || '<div class="empty-state">Your student list will appear when students book your classes.</div>';
 }
 
