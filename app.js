@@ -184,7 +184,11 @@ $("#subjectChips").addEventListener("click", event => {
   renderTutors();
   renderBookings();
 });
-document.querySelectorAll(".nav-item").forEach(item => item.addEventListener("click", () => navigate(item.dataset.page)));
+document.querySelectorAll("[data-page]").forEach(item => item.addEventListener("click", event => {
+  event.preventDefault();
+  const page = item.dataset.page;
+  if (page) navigate(page);
+}));
 
 $("#bookingForm").addEventListener("submit", async event => {
   if (event.submitter?.value === "cancel") return;
