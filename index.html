@@ -227,6 +227,21 @@
         <label class="field-label" for="authRole">I am a</label>
         <select class="form-control" id="authRole"><option value="Student">Student</option><option value="Teacher">Teacher</option></select>
       </div>
+      <div id="signupTeacherFields" hidden>
+        <p class="fine-print">Teaching information (required for teacher registration). Your profile stays private until administrator approval.</p>
+        <label class="field-label" for="signupTeacherHeadline">Professional headline</label>
+        <input class="form-control" id="signupTeacherHeadline" maxlength="120" placeholder="e.g. Mathematics tutor for undergraduate students">
+        <label class="field-label" for="signupTeacherSubjects">Subjects you teach</label>
+        <input class="form-control" id="signupTeacherSubjects" maxlength="300" placeholder="Mathematics, Physics, Programming">
+        <label class="field-label" for="signupTeacherQualifications">Qualifications</label>
+        <textarea class="form-control" id="signupTeacherQualifications" rows="3" maxlength="1200" placeholder="Your relevant qualifications"></textarea>
+        <label class="field-label" for="signupTeacherExperience">Teaching experience (years)</label>
+        <input class="form-control" id="signupTeacherExperience" type="number" min="0" max="60" step="1" value="0">
+        <label class="field-label" for="signupTeacherRate">Proposed hourly rate (₹)</label>
+        <input class="form-control" id="signupTeacherRate" type="number" min="0" max="100000" step="1" value="0">
+        <label class="field-label" for="signupTeacherBio">About your teaching (optional)</label>
+        <textarea class="form-control" id="signupTeacherBio" rows="3" maxlength="2000" placeholder="Describe your teaching approach"></textarea>
+      </div>
       <label class="field-label" for="authEmail">Email address</label>
       <input class="form-control" id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com">
       <label class="field-label" for="authPassword">Password</label>
