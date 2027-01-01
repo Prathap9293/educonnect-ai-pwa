@@ -515,11 +515,15 @@ async function loadTeacherAvailability(userId) {
 }
 
 
-document.querySelectorAll('[data-teacher-action]').forEach(button => button.addEventListener('click', () => {
+document.querySelectorAll('[data-teacher-action]').forEach(button => button.addEventListener('click', async () => {
   const action = button.dataset.teacherAction;
   const targets = {bookings:'#teacherBookingsPanel',students:'#teacherStudentsPanel',earnings:'#teacherEarningsPanel',reviews:'#teacherReviewsPanel'};
   if (action === 'schedule' || action === 'profile') {
     navigate('profile');
+    if (action === 'schedule') {
+      const { data: { user } } = await supabaseClient.auth.getUser();
+      if (user) await loadTeacherAvailability(user.id);
+    }
     const target = $(action === 'schedule' ? '#teacherAvailabilityPanel' : '#teacherPanel');
     setTimeout(() => target?.scrollIntoView({behavior:'smooth',block:'start'}), 80);
     return;
