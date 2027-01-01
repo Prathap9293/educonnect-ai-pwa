@@ -125,10 +125,45 @@ async function renderBookings() {
   const ids=[...new Set(rows.map(v=>v.teacher_id))];
   const { data: profiles }=await supabaseClient.from("profiles").select("id, full_name").in("id",ids);
   const names=new Map((profiles||[]).map(v=>[v.id,v.full_name||"Teacher"]));
-  list.innerHTML=rows.map(v=>{const dt=new Date(v.starts_at);return `<div class="booking-row"><div class="avatar">${escapeHtml((names.get(v.teacher_id)||"T").slice(0,1))}</div><div class="booking-info"><strong>${escapeHtml(v.subject)}</strong><p>${escapeHtml(names.get(v.teacher_id)||"Teacher")} · ${escapeHtml(dt.toLocaleString())} · ${v.duration_minutes} min</p><b>₹${Math.round(v.amount_paise/100).toLocaleString("en-IN")}</b></div><span class="status">${escapeHtml(v.status)}</span></div>`;}).join("");
+  list.innerHTML=rows.map(v=>{const dt=new Date(v.starts_at);const status=String(v.status||'pending').toLowerCase();const label={pending:'Awaiting teacher',accepted:'Approved',rejected:'Declined',cancelled:'Cancelled',completed:'Completed'}[status]||status;const note=status==='accepted'?'Your teacher approved this class. Check the date and time below.':status==='pending'?'Your request has been sent. Waiting for the teacher to respond.':status==='cancelled'?'This booking was cancelled.':status==='rejected'?'The teacher could not accept this request.':'Class status updated.';return `<div class="booking-row"><div class="avatar">${escapeHtml((names.get(v.teacher_id)||"T").slice(0,1))}</div><div class="booking-info"><strong>${escapeHtml(v.subject)}</strong><p>${escapeHtml(names.get(v.teacher_id)||"Teacher")} · ${escapeHtml(dt.toLocaleString())} · ${v.duration_minutes} min</p><b>₹${Math.round(v.amount_paise/100).toLocaleString("en-IN")}</b><p class="booking-status-note">${escapeHtml(note)}</p></div><span class="status ${status==='accepted'?'status-approved':''}">${escapeHtml(label)}</span></div>`;}).join("");
 }
+async function loadStudentDashboard() {
+  const { data: { user } } = await supabaseClient.auth.getUser();
+  if (!user) return;
+  $('#studentWelcomeName').textContent = $('#profileName').textContent || 'Student';
+  $('#studentBookingUpdates').innerHTML = '<p class="fine-print">Refreshing booking updates…</p>';
+  const { data: rows, error } = await supabaseClient.from('bookings')
+    .select('id, teacher_id, subject, starts_at, duration_minutes, amount_paise, status')
+    .eq('student_id', user.id).order('starts_at', { ascending: true }).limit(100);
+  if (error) {
+    $('#studentBookingUpdates').innerHTML = '<div class="empty-state">Booking updates could not be loaded. Please refresh and try again.</div>';
+    $('#studentUpcomingClasses').innerHTML = '';
+    return;
+  }
+  const bookings = rows || [];
+  const count = status => bookings.filter(row => String(row.status).toLowerCase() === status).length;
+  $('#studentBookingTotal').textContent = bookings.length;
+  $('#studentPendingTotal').textContent = count('pending');
+  $('#studentAcceptedTotal').textContent = count('accepted');
+  $('#studentCompletedTotal').textContent = count('completed');
+  const teacherIds = [...new Set(bookings.map(row => row.teacher_id).filter(Boolean))];
+  const { data: profiles } = teacherIds.length
+    ? await supabaseClient.from('profiles').select('id, full_name').in('id', teacherIds)
+    : { data: [], error: null };
+  const names = new Map((profiles || []).map(row => [row.id, row.full_name || 'Teacher']));
+  const updates = [...bookings].sort((a,b) => new Date(b.starts_at)-new Date(a.starts_at)).slice(0,8);
+  $('#studentBookingUpdates').innerHTML = updates.map(row => {
+    const status = String(row.status || 'pending').toLowerCase();
+    const label = {pending:'Awaiting teacher',accepted:'Approved',rejected:'Declined',cancelled:'Cancelled',completed:'Completed'}[status] || status;
+    const message = status === 'accepted' ? 'Your teacher approved this class.' : status === 'pending' ? 'Waiting for the teacher to respond.' : status === 'cancelled' ? 'This request was cancelled.' : status === 'rejected' ? 'The teacher could not accept this request.' : 'Class status updated.';
+    return '<article class="teacher-data-row"><div><strong>'+escapeHtml(row.subject)+' · '+escapeHtml(label)+'</strong><p>'+escapeHtml(names.get(row.teacher_id)||'Teacher')+' · '+escapeHtml(new Date(row.starts_at).toLocaleString())+'</p><p>'+escapeHtml(message)+'</p></div></article>';
+  }).join('') || '<div class="empty-state">You have not requested a class yet. Find a teacher to get started.</div>';
+  const upcoming = bookings.filter(row => String(row.status).toLowerCase() === 'accepted' && new Date(row.starts_at).getTime() >= Date.now());
+  $('#studentUpcomingClasses').innerHTML = upcoming.map(row => '<article class="teacher-data-row"><div><strong>'+escapeHtml(row.subject)+'</strong><p>'+escapeHtml(names.get(row.teacher_id)||'Teacher')+' · '+escapeHtml(new Date(row.starts_at).toLocaleString())+' · '+Number(row.duration_minutes||0)+' min</p></div><span class="status status-approved">Approved</span></article>').join('') || '<div class="empty-state">No upcoming approved classes yet. Approved classes will appear here.</div>';
+}
+
 function navigate(page) {
-  const pages = {explore:"#exploreSection",bookings:"#bookingsSection",ai:"#aiSection",teacherHome:"#teacherHomeSection"};
+  const pages = {explore:"#exploreSection",bookings:"#bookingsSection",ai:"#aiSection",teacherHome:"#teacherHomeSection",studentDashboard:"#studentDashboardSection"};
   Object.entries(pages).forEach(([key, selector]) => { $(selector).hidden = key !== page; });
   $("#profileSection").hidden = page !== "profile";
   $("#adminWorkspace").hidden = page !== "admin";
@@ -136,6 +171,7 @@ function navigate(page) {
   window.scrollTo({top:0,behavior:"smooth"});
   if (page === "bookings") renderBookings();
   if (page === "teacherHome") loadTeacherDashboard();
+  if (page === "studentDashboard") loadStudentDashboard();
   if (page === "admin") { showAdminView(window.activeAdminView || "overview"); loadAdminOverview(); }
 }
 
@@ -294,6 +330,7 @@ function renderSignedInUser(user, profile) {
   $('#accountDetails').hidden = false;
   const isTeacher = role === 'teacher';
   const isAdmin = role === 'admin';
+  const isStudent = role === 'student';
   $('#adminWorkspace').hidden = !isAdmin;
   $('#adminNavItem').hidden = !isAdmin;
   $('#exploreNavItem').hidden = isTeacher || isAdmin;
@@ -306,11 +343,14 @@ function renderSignedInUser(user, profile) {
   $('#teacherTopNav').textContent = isTeacher ? 'Teacher workspace' : 'Become a Teacher';
   $('#teacherTopNav').dataset.page = isTeacher ? 'teacherHome' : 'profile';
   $('#teacherHomeNavItem').hidden = !isTeacher;
-  $('#exploreNavItem').hidden = isTeacher;
+  $('#studentDashboardNavItem').hidden = !isStudent;
+  $('#studentDashboardSection').hidden = !isStudent;
+  $('#exploreNavItem').hidden = isTeacher || isAdmin;
   $('#teacherHomeSection').hidden = !isTeacher;
   $('.hero').hidden = isTeacher; $('.stats').hidden = isTeacher; $('.feature-strip').hidden = isTeacher;
   $('#exploreSection').hidden = isTeacher;
   if (isTeacher) navigate('teacherHome');
+  if (isStudent) navigate('studentDashboard');
   if (isAdmin) navigate('admin');
   $('#bookingsNavItem').hidden = isTeacher;
   $('#aiNavItem').hidden = isTeacher;
